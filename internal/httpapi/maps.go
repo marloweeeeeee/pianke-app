@@ -55,26 +55,6 @@ func (s *mapServices) get(ctx context.Context, endpoint string, q url.Values) ([
 	}
 	return b, nil
 }
-func (s *mapServices) tile(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	layer := q.Get("layer")
-	z, e := strconv.Atoi(q.Get("z"))
-	x, ex := strconv.Atoi(q.Get("x"))
-	y, ey := strconv.Atoi(q.Get("y"))
-	if s.tdt == "" || layer != "vec" && layer != "cva" || e != nil || ex != nil || ey != nil || z < 1 || z > 18 || x < 0 || y < 0 || x >= 1<<z || y >= 1<<z {
-		w.WriteHeader(400)
-		return
-	}
-	args := url.Values{"tk": {s.tdt}, "SERVICE": {"WMTS"}, "REQUEST": {"GetTile"}, "VERSION": {"1.0.0"}, "STYLE": {"default"}, "FORMAT": {"tiles"}, "TILEMATRIXSET": {"w"}, "LAYER": {layer}, "TILEMATRIX": {strconv.Itoa(z)}, "TILEROW": {strconv.Itoa(y)}, "TILECOL": {strconv.Itoa(x)}}
-	b, e := s.get(r.Context(), "https://t0.tianditu.gov.cn/"+layer+"_w/wmts", args)
-	mime := http.DetectContentType(b)
-	if e != nil || mime != "image/png" && mime != "image/jpeg" && mime != "image/webp" {
-		w.WriteHeader(502)
-		return
-	}
-	w.Header().Set("Content-Type", mime)
-	w.Write(b)
-}
 
 type pointResult struct {
 	Name      string  `json:"name"`

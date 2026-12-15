@@ -35,7 +35,7 @@ export async function checkMaps(browser, origin, root, password) {
     await page.route("**/api/session", async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      if (json.csrf) json.maps = { amap: true, tianditu: true };
+      if (json.csrf) json.maps = { amap: true, tiandituKey: "test+key&x" };
       await route.fulfill({ response, json });
     });
     await page.route("**/api/map/places", async (route) => {
@@ -56,7 +56,24 @@ export async function checkMaps(browser, origin, root, password) {
         ],
       });
     });
-    await page.route("**/api/map/tile?**", async (route) => {
+    const layers = new Set();
+    const proxies = [];
+    page.on("request", (r) => {
+      if (r.url().startsWith(origin + "/api/map/tile")) proxies.push(r.url());
+    });
+    await page.route("https://t0.tianditu.gov.cn/**", async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const q = url.searchParams,
+        layer = q.get("LAYER");
+      assert.equal(req.headers().referer, origin + "/");
+      assert.equal(q.get("tk"), "test+key&x");
+      assert.equal(q.get("REQUEST"), "GetTile");
+      assert.equal(q.get("TILEMATRIXSET"), "w");
+      assert.equal(url.pathname, "/" + layer + "_w/wmts");
+      for (const name of ["TILEMATRIX", "TILECOL", "TILEROW"])
+        assert.match(q.get(name), /^\d+$/);
+      layers.add(layer);
       tiles++;
       await route.fulfill({
         contentType: "image/png",
@@ -125,11 +142,25 @@ export async function checkMaps(browser, origin, root, password) {
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "detached" });
     await page.getByRole("button", { name: "使用天地图" }).waitFor();
+    await page
+      .getByText("开启后浏览器直连天地图，对方可见你的 IP 和查看区域。")
+      .waitFor();
     assert.equal(tiles, 0);
     await click("使用天地图");
     await page.locator(".leaflet-tile-loaded").first().waitFor();
-    assert(tiles > 0);
+    await page
+      .locator('.leaflet-tile-loaded[src*="/cva_w/"]')
+      .first()
+      .waitFor();
+    await page
+      .locator('.leaflet-tile-loaded[src*="/vec_w/"]')
+      .first()
+      .waitFor();
+    assert.deepEqual(layers, new Set(["vec", "cva"]));
+    assert.deepEqual(proxies, []);
     await click("切回离线地图");
+    await page.locator(".coast:visible").first().waitFor();
+    assert.equal(await page.locator(".leaflet-tile").count(), 0);
     await click("动态");
     const posts = [];
     page.on("request", (r) => {

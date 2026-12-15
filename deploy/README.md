@@ -4,9 +4,11 @@
 
 以下示例使用 systemd 和 Caddy。准备一个指向服务器的域名，把示例中的 `journal.example.org` 换成你的域名。只让 Caddy 对外提供 HTTPS，片刻监听本机的 5231 端口。
 
+**升级前**，若 TIANDITU_BROWSER_KEY 存放的是服务端密钥，请先移除或换成浏览器端密钥，再启动新版。该值会下发给已登录浏览器。
+
 ## 1. 准备程序
 
-从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.3) 获取 **v1.0.0-rc.3**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
+从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.4) 获取 **v1.0.0-rc.4**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
 
 ~~~bash
 set -euo pipefail
@@ -15,8 +17,8 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo '暂时没有适合这台机器的安装包'; exit 1 ;;
 esac
-base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.3
-pkg=pianke-v1.0.0-rc.3-linux-$arch
+base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.4
+pkg=pianke-v1.0.0-rc.4-linux-$arch
 curl -fLO "$base/$pkg.tar.gz"
 curl -fLO "$base/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum -c -
@@ -35,12 +37,12 @@ cd "$pkg"
 set -euo pipefail
 sudo useradd --system --user-group --home-dir /var/lib/pianke --no-create-home --shell /usr/sbin/nologin pianke
 sudo install -d -m 0700 -o pianke -g pianke /var/lib/pianke
-sudo install -d -m 0755 /opt/pianke-v1.0.0-rc.3
-sudo install -m 0755 pianke /opt/pianke-v1.0.0-rc.3/pianke
-sudo install -m 0644 backup.sh snapshot.py /opt/pianke-v1.0.0-rc.3/
+sudo install -d -m 0755 /opt/pianke-v1.0.0-rc.4
+sudo install -m 0755 pianke /opt/pianke-v1.0.0-rc.4/pianke
+sudo install -m 0644 backup.sh snapshot.py /opt/pianke-v1.0.0-rc.4/
 sudo install -m 0644 pianke.service /etc/systemd/system/pianke.service
 sudo -v
-systemd-ask-password '片刻密码' | sudo -n -u pianke /opt/pianke-v1.0.0-rc.3/pianke -data /var/lib/pianke -init-owner owner
+systemd-ask-password '片刻密码' | sudo -n -u pianke /opt/pianke-v1.0.0-rc.4/pianke -data /var/lib/pianke -init-owner owner
 ~~~
 
 账号名是 `owner`，可在执行前改成喜欢的名字。请保存好密码，至少 10 个字符。服务器模式下网页只提供登录，不开放注册。
@@ -70,13 +72,13 @@ sudo systemctl reload caddy
 
 在手机浏览器打开自己的 HTTPS 地址。登录后发一条测试记录，在电脑上打开同一个地址，确认两边都能看到。麦克风和定位需要浏览器授权。
 
-地图默认可离线使用。需要附近地点或在线底图时，再看[地图配置](../docs/map-data.md)。
+天地图可能拦截部分海外服务器的出口 IP。片刻默认使用离线轮廓，点「使用天地图」后才由浏览器直接取图，能否加载取决于设备网络。需要在线底图时，在天地图控制台创建「浏览器端」应用，域名白名单只填实际站点域名（如 journal.example.org，不含协议、路径和端口），将密钥填入 TIANDITU_BROWSER_KEY。未配置时不显示按钮。 配置文件为 /etc/pianke-maps.conf。需要附近地点或在线底图时，再看[地图配置](../docs/map-data.md)。
 
 ## 4. 定期备份
 
 ~~~bash
 sudo install -d -m 0700 -o pianke -g pianke /var/backups/pianke
-sudo -u pianke bash /opt/pianke-v1.0.0-rc.3/backup.sh /var/lib/pianke /var/backups/pianke
+sudo -u pianke bash /opt/pianke-v1.0.0-rc.4/backup.sh /var/lib/pianke /var/backups/pianke
 ~~~
 
 可以把第二行去掉 `sudo -u pianke` 后加入 pianke 用户的定时任务。备份是明文，请另存加密的异地副本。域名、服务配置和地图密钥单独保管。[验证一次恢复](../docs/data.md)

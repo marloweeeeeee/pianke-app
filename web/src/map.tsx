@@ -21,9 +21,10 @@ export default function MapView({
   selected?: Point[];
   select: (p: Point[]) => void;
 }) {
-  const enabled = useQueryClient().getQueryData<Session>(["session"])?.maps
-    ?.tianditu;
-  const [online, switchMap] = useState(false);
+  const tileKey = useQueryClient().getQueryData<Session>(["session"])?.maps
+    ?.tiandituKey;
+  const [requested, switchMap] = useState(false);
+  const online = requested && !!tileKey;
   const { data: cities } = useCities();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -50,7 +51,9 @@ export default function MapView({
     const controller = new AbortController();
     if (online) {
       for (const layer of ["vec", "cva"]) {
-        L.tileLayer("/api/map/tile?layer=" + layer + "&z={z}&x={x}&y={y}", {
+        const url = `https://t0.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=default&FORMAT=tiles&TILEMATRIXSET=w&LAYER=${layer}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${encodeURIComponent(tileKey)}`;
+        L.tileLayer(url, {
+          referrerPolicy: "strict-origin",
           attribution: "© 天地图",
           noWrap: true,
           minZoom: 1,
@@ -80,7 +83,7 @@ export default function MapView({
       m.remove();
       map.current = null;
     };
-  }, [attempt, online]);
+  }, [attempt, online, tileKey]);
   useEffect(() => {
     if (!mark) return;
     const m = map.current!;
@@ -229,9 +232,9 @@ export default function MapView({
     <>
       <div className="mapCredit">
         {!online && <small>© Natural Earth</small>}
-        {enabled && (
+        {tileKey && (
           <button
-            title="开启后向天地图请求当前区域图块"
+            type="button"
             onClick={() => {
               fail(false);
               switchMap(!online);
@@ -239,6 +242,11 @@ export default function MapView({
           >
             {online ? "切回离线地图" : "使用天地图"}
           </button>
+        )}
+        {tileKey && !online && (
+          <small className="tilePrivacy">
+            开启后浏览器直连天地图，对方可见你的 IP 和查看区域。
+          </small>
         )}
       </div>
       <div className="map" role="region" aria-label="足迹地图" ref={box} />

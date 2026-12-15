@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"bytes"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -25,11 +24,6 @@ func TestMapProxy(t *testing.T) {
 			t.Fatal("unexpected request")
 		}
 		switch r.URL.Host {
-		case "t0.tianditu.gov.cn":
-			if q.Get("tk") != s.tdt || q.Get("TILECOL") != "2" || q.Get("TILEROW") != "1" || q.Get("LAYER") != "vec" {
-				t.Fatal("unexpected tile")
-			}
-			body = "\x89PNG\r\n\x1a\n"
 		case "restapi.amap.com":
 			if q.Get("key") != s.amap {
 				t.Fatal("missing key")
@@ -64,14 +58,7 @@ func TestMapProxy(t *testing.T) {
 			t.Fatal("place or leak", tc.code)
 		}
 	}
-	for i, layer := range []string{"vec", "wrong"} {
-		w := httptest.NewRecorder()
-		s.tile(w, httptest.NewRequest("GET", "/?layer="+layer+"&x=2&y=1&z=3", nil))
-		if i == 0 && (w.Code != 200 || !bytes.HasPrefix(w.Body.Bytes(), []byte{137})) || i == 1 && w.Code != 400 {
-			t.Fatal(w.Code)
-		}
-	}
-	if calls != 5 {
+	if calls != 4 {
 		t.Fatal(calls)
 	}
 }

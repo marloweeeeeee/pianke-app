@@ -1,5 +1,5 @@
 export type Session = {
-  maps?: { amap: boolean; tianditu: boolean };
+  maps?: { amap: boolean; tiandituKey?: string };
   ready: boolean;
   revision?: string;
   passkeys: boolean;

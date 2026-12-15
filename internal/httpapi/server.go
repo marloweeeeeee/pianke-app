@@ -89,7 +89,7 @@ func New(origin, build string, ui fs.FS, db *sql.DB, dir string) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' blob: data: https://t0.tianditu.gov.cn; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		if r.Host != host || r.Method == "POST" && r.Header.Get("Origin") != origin {
 			w.WriteHeader(403)
 			return
@@ -142,7 +142,7 @@ func New(origin, build string, ui fs.FS, db *sql.DB, dir string) http.Handler {
 			if csrf != "" {
 				payload["revision"] = revision.Load()
 				payload["source"] = sourceErr == nil
-				payload["maps"] = map[string]bool{"amap": maps.amap != "", "tianditu": maps.tdt != ""}
+				payload["maps"] = map[string]any{"amap": maps.amap != "", "tiandituKey": maps.tdt}
 			}
 			reply(w, payload)
 			return
@@ -206,8 +206,6 @@ func New(origin, build string, ui fs.FS, db *sql.DB, dir string) http.Handler {
 			return
 		}
 		switch route {
-		case "GET /api/map/tile":
-			maps.tile(w, r)
 		case "POST /api/map/places":
 			maps.places(w, r)
 		case "GET /api/storage":

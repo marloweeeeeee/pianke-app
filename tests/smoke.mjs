@@ -523,6 +523,10 @@ try {
   );
   await click("足迹");
   await page.locator(".coast:visible").first().waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "使用天地图" }).count(),
+    0,
+  );
   await page.locator(".pin").first().click();
   await audio.waitFor({ state: "attached" });
   assert.equal(await page.locator("article").count(), 1);

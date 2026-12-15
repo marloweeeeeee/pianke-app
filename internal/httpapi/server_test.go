@@ -42,7 +42,9 @@ func TestProxyBoundary(t *testing.T) {
 	if owner.Initialize("other", pass) == nil {
 		t.Fatal("replaced owner")
 	}
-	app := New(origin, "v1.0.0-rc.3 test", fstest.MapFS{}, db, t.TempDir())
+	t.Setenv("TIANDITU_BROWSER_KEY", "synthetic-tdt")
+	t.Setenv("AMAP_WEB_SERVICE_KEY", "synthetic-amap")
+	app := New(origin, "v1.0.0-rc.4 test", fstest.MapFS{}, db, t.TempDir())
 	var cookie *http.Cookie
 	call := func(method, path, from, csrf, body string, expected int) *httptest.ResponseRecorder {
 		t.Helper()
@@ -62,6 +64,10 @@ func TestProxyBoundary(t *testing.T) {
 		return w
 	}
 	call("GET", "/healthz", "", "", "", 200)
+	anon := call("GET", "/api/session", "", "", "", 200).Body.Bytes()
+	if bytes.Contains(anon, []byte("synthetic-")) || bytes.Contains(anon, []byte(`"maps"`)) {
+		t.Fatal("anonymous map configuration")
+	}
 	if bytes.Contains(call("GET", "/api/session", "", "", "", 200).Body.Bytes(), []byte("revision")) {
 		t.Fatal("anonymous change marker")
 	}
@@ -82,6 +88,10 @@ func TestProxyBoundary(t *testing.T) {
 		t.Fatal("wrong cookie flags")
 	}
 	w = call("GET", "/api/session", "", "", "", 200)
+	if !bytes.Contains(w.Body.Bytes(), []byte(`"tiandituKey":"synthetic-tdt"`)) || bytes.Contains(w.Body.Bytes(), []byte("synthetic-amap")) || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal("incorrect map key exposure")
+	}
+	call("GET", "/api/map/tile", "", "", "", 404)
 	var s struct{ CSRF, Revision string }
 	if json.Unmarshal(w.Body.Bytes(), &s) != nil || s.CSRF == "" || s.Revision == "" {
 		t.Fatal("session missing")

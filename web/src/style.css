@@ -1555,6 +1555,18 @@ main.atlas:not(.home, .login) {
   padding-inline: 8px;
   gap: 6px;
 }
+.mapCredit:has(.tilePrivacy) {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  width: min(258px, calc(100% - 16px));
+  gap: 0;
+  padding-bottom: 6px;
+}
+.tilePrivacy {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 1.45;
+}
 .mapCredit:has(button:only-child) {
   bottom: 26px;
 }

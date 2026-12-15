@@ -1,6 +1,6 @@
 # 在 Linux 电脑上安装
 
-从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.3) 获取 **v1.0.0-rc.3**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
+从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.4) 获取 **v1.0.0-rc.4**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
 
 ~~~bash
 set -euo pipefail
@@ -9,8 +9,8 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo '暂时没有适合这台机器的安装包'; exit 1 ;;
 esac
-base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.3
-pkg=pianke-v1.0.0-rc.3-linux-$arch
+base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.4
+pkg=pianke-v1.0.0-rc.4-linux-$arch
 curl -fLO "$base/$pkg.tar.gz"
 curl -fLO "$base/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum -c -
@@ -40,6 +40,10 @@ mkdir -p -m 700 "$HOME/Pianke"
 在终端按 Ctrl+C 停止。下次进入 解压后的目录，再执行启动命令即可，无需重新安装。若突然出现创建账号页面，先检查是否用错数据目录。
 
 本机模式只适合可信的个人电脑。不要把端口转发到公网。想在手机上访问，请看[服务器安装](../deploy/README.md)。
+
+## 可选的在线底图
+
+天地图可能拦截部分海外服务器的出口 IP。片刻默认使用离线轮廓，点「使用天地图」后才由浏览器直接取图，能否加载取决于设备网络。需要在线底图时，在天地图控制台创建「浏览器端」应用，域名白名单只填实际站点域名（如 journal.example.org，不含协议、路径和端口），将密钥填入 TIANDITU_BROWSER_KEY。未配置时不显示按钮。 本机试用可跳过。使用域名时请看[地图配置与隐私](map-data.md)。
 
 ## 登录电脑后自动启动
 
