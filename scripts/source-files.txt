@@ -1,3 +1,4 @@
+.dockerignore
 .github/ISSUE_TEMPLATE/bug.md
 .github/pull_request_template.md
 .github/workflows/check.yml
@@ -6,12 +7,14 @@
 AGENTS.md
 CHANGELOG.md
 CONTRIBUTING.md
+Dockerfile
 LICENSE
 README.md
 SECURITY.md
 THIRD_PARTY.md
 cmd/pianke/main.go
 cmd/pianke/web/.keep
+compose.yaml
 deploy/Caddyfile.example
 deploy/README.md
 deploy/backup.sh
@@ -76,9 +79,12 @@ scripts/source-files.txt
 scripts/source.py
 tests/check.sh
 tests/confirmation.mjs
+tests/container-cli.sh
+tests/docker.sh
 tests/fixtures/README.md
 tests/fixtures/camera.heic
 tests/fixtures/download.avif
+tests/image-context.sh
 tests/journey.mjs
 tests/maps.mjs
 tests/phone.mjs

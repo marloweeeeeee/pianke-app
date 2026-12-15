@@ -1,6 +1,6 @@
 # 在 Linux 电脑上安装
 
-从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.4) 获取 **v1.0.0-rc.4**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
+从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.5) 获取 **v1.0.0-rc.5**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
 
 ~~~bash
 set -euo pipefail
@@ -9,8 +9,8 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo '暂时没有适合这台机器的安装包'; exit 1 ;;
 esac
-base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.4
-pkg=pianke-v1.0.0-rc.4-linux-$arch
+base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.5
+pkg=pianke-v1.0.0-rc.5-linux-$arch
 curl -fLO "$base/$pkg.tar.gz"
 curl -fLO "$base/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum -c -

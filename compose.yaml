@@ -1,0 +1,53 @@
+x-image: &image ghcr.io/marloweeeeeee/pianke-app:v1.0.0-rc.5
+services:
+  # Runs once, offline. Never change an existing journal's ownership.
+  init:
+    image: *image
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    volumes:
+      - ./data:/data
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        files=$$(ls -A /data)
+        if [ -z "$$files" ]; then
+          chmod 700 /data
+          chown 10001:10001 /data
+        fi
+  pianke:
+    image: *image
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:mode=1777
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:5231:5231"
+    environment:
+      AMAP_WEB_SERVICE_KEY: ${AMAP_WEB_SERVICE_KEY:-}
+      TIANDITU_BROWSER_KEY: ${TIANDITU_BROWSER_KEY:-}
+      PIANKE_ORIGIN: ${PIANKE_ORIGIN:-}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        set -- pianke -listen 0.0.0.0 -data /data
+        if [ -n "$$PIANKE_ORIGIN" ]; then set -- "$$@" -origin "$$PIANKE_ORIGIN"; fi
+        exec "$$@"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'host=$${PIANKE_ORIGIN:-127.0.0.1:5231}; curl -fsS -H "Host: $${host#https://}" http://127.0.0.1:5231/healthz'
+      interval: 15s
+      timeout: 4s
+      retries: 4
+      start_period: 5s

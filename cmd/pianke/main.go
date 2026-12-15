@@ -29,7 +29,7 @@ import (
 var web embed.FS
 var revision = "dev"
 
-const version = "v1.0.0-rc.4"
+const version = "v1.0.0-rc.5"
 
 func validOrigin(s string) bool {
 	u, err := url.Parse(s)
@@ -45,7 +45,8 @@ func readPassword() string {
 }
 func main() {
 	dir := flag.String("data", "var", "private data directory")
-	port := flag.Int("port", 5231, "loopback port")
+	listen := flag.String("listen", "127.0.0.1", "IPv4 bind address (127.0.0.1 or 0.0.0.0 for containers)")
+	port := flag.Int("port", 5231, "HTTP port")
 	origin := flag.String("origin", "", "exact HTTPS origin behind a local TLS proxy")
 	initOwner := flag.String("init-owner", "", "create owner from a password on stdin, then exit")
 	show := flag.Bool("version", false, "show version and revision")
@@ -56,6 +57,9 @@ func main() {
 	root := flag.String("v2-root", "", "V2 copied media root")
 	prefix := flag.String("v2-prefix", "", "original absolute V2 data path")
 	flag.Parse()
+	if *listen != "127.0.0.1" && *listen != "0.0.0.0" {
+		log.Fatal("invalid listen address")
+	}
 	dataSelected := false
 	flag.Visit(func(f *flag.Flag) {
 		if f.Name == "import-v2" && *legacy == "" {
@@ -165,11 +169,12 @@ func main() {
 			log.Fatal("HTTPS mode requires an initialized owner")
 		}
 	}
-	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	listener, err := net.Listen("tcp4", fmt.Sprintf("%s:%d", *listen, *port))
 	if err != nil {
 		log.Fatal(err)
 	}
-	addr := "http://" + listener.Addr().String()
+	// A container bind address is never a trusted browser origin.
+	addr := fmt.Sprintf("http://127.0.0.1:%d", listener.Addr().(*net.TCPAddr).Port)
 	if *origin == "" {
 		*origin = addr
 	}

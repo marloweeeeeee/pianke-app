@@ -499,7 +499,7 @@ function Home({ session, exit }: { session: Session; exit: () => void }) {
           </button>
         )}
         {(view !== "相册" || original) && view !== "足迹" && feed}
-        {view !== "足迹" && <footer>片刻 · v1.0.0-rc.4</footer>}
+        {view !== "足迹" && <footer>片刻 · v1.0.0-rc.5</footer>}
       </main>
     </>
   );

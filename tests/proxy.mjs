@@ -63,7 +63,7 @@ try {
   function invoke(extra, input = "") {
     const result = spawnSync(binary, [...args, ...extra], {
       input,
-      timeout: 4000,
+      timeout: process.env.TEST_IMAGE ? 20000 : 4000,
     });
     if (result.error) throw result.error;
     return result.status;

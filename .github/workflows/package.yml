@@ -1,10 +1,13 @@
 name: Package draft
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/docker-rc5]
 permissions:
   contents: read
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -24,29 +27,47 @@ jobs:
           export CHROMIUM_BIN="$(node -p "require('playwright').chromium.executablePath()")"
           mkdir "$RUNNER_TEMP/packages"
           bash deploy/package.sh "$RUNNER_TEMP/packages"
+          cp compose.yaml "$RUNNER_TEMP/packages/"
+          (cd "$RUNNER_TEMP/packages" && sha256sum compose.yaml >> SHA256SUMS)
+          bash tests/image-context.sh "$RUNNER_TEMP/context" "$RUNNER_TEMP/packages"
+          docker build --build-arg REVISION="$GITHUB_SHA" -t "$(awk '/^x-image:/{print $3}' compose.yaml)" "$RUNNER_TEMP/context"
+          bash tests/docker.sh
       - uses: actions/upload-artifact@v4
         with:
           name: linux
           path: ${{ runner.temp }}/packages/
           retention-days: 1
   attach:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      packages: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
       - uses: actions/download-artifact@v4
         with:
           name: linux
+          path: packages
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          sha256sum -c SHA256SUMS
+          bash tests/image-context.sh "$RUNNER_TEMP/context" packages
+          cd packages
           pkg=$(echo pianke-*-linux-amd64.tar.gz)
           tag=${pkg#pianke-}
           tag=${tag%-linux-amd64.tar.gz}
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]
           gh release view "$tag" --json isDraft,targetCommitish | jq -e '.isDraft and .targetCommitish == env.GITHUB_SHA'
-          gh release upload "$tag" SHA256SUMS pianke-*.tar.gz
+          image=ghcr.io/marloweeeeeee/pianke-app:$tag
+          grep -Fx "x-image: &image $image" compose.yaml
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --platform linux/amd64,linux/arm64 --build-arg REVISION="$GITHUB_SHA" -t "$image" --push "$RUNNER_TEMP/context"
+          gh release upload "$tag" SHA256SUMS compose.yaml pianke-*.tar.gz
