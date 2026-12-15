@@ -1,0 +1,25 @@
+name: Check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg openssl
+      - run: npx -y pnpm@11.0.1 install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          export CHROMIUM_BIN="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run check
+          python3 scripts/source.py > /dev/null

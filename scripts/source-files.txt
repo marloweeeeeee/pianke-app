@@ -1,3 +1,4 @@
+.github/workflows/check.yml
 .gitignore
 AGENTS.md
 CHANGELOG.md

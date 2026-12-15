@@ -1,5 +1,7 @@
 # 片刻 Pianke
 
+[![Check](https://github.com/marloweeeeeee/pianke-app/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/marloweeeeeee/pianke-app/actions/workflows/check.yml)
+
 **一本自己保管的私人日记。** 装在自己的电脑或服务器上，打开浏览器就能写。
 
 > 风停了。帆船还在慢慢往山那边走。
