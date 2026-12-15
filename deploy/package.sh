@@ -7,7 +7,7 @@ out=$(realpath "${1:?pass an existing empty output directory}")
 [[ -z "$(git status --porcelain)" ]] || { echo "Expected a clean worktree"; exit 1; }
 revision=$(git rev-parse HEAD)
 version=$(node -p '"v"+require("./package.json").version')
-for doc in README.md CHANGELOG.md AGENTS.md docs/review.md "docs/$version.md" deploy/README.md deploy/pianke.service web/src/main.tsx cmd/pianke/main.go; do
+for doc in README.md CHANGELOG.md deploy/README.md deploy/pianke.service web/src/main.tsx cmd/pianke/main.go; do
   grep -Fq "$version" "$doc" || { echo "Missing $version in $doc"; exit 1; }
 done
 npm run check

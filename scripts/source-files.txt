@@ -15,10 +15,14 @@ deploy/maps.py
 deploy/package.sh
 deploy/pianke.service
 deploy/snapshot.py
+docs/ai.md
+docs/data.md
+docs/images/album.jpg
+docs/images/calendar.jpg
+docs/images/journal.jpg
+docs/install.md
 docs/map-data.md
 docs/philosophy.md
-docs/review.md
-docs/v1.0.0-rc.2.md
 go.mod
 go.sum
 internal/database/account.sql

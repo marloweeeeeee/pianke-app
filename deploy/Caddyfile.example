@@ -1,4 +1,4 @@
-# Dedicated host. Replace the sample hostname and restrict access to testers.
+# Replace journal.example.org with your own domain.
 journal.example.org {
     request_body {
         max_size 64MiB

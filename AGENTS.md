@@ -1,7 +1,16 @@
-# Pianke v1.0.0-rc.2 协作约定
+# 给编程助手的指南
 
-先读 README、docs/philosophy.md、SECURITY.md。用一个场景描述改动、应保持的行为与失败路径。只用合成样本，不接触生产数据。保持单人私密、主动发布、原文不可改、无持久草稿。不得将用户内容发送给模型。
+先读 [README](README.md) 和[产品理念](docs/philosophy.md)。从用户的具体操作开始，检查现有行为，优先用小改动解决问题。不要读取个人日记、导出文件或真实配置。只用临时目录和合成样本。
 
-网页入口 web/src/main.tsx，发布 compose.tsx，预传 preupload.ts，音频 voice.tsx 和 clip.ts。HTTP 边界 internal/httpapi，身份 internal/identity，记录、导入导出 internal/journal，迁移 internal/database，快照 deploy/snapshot.py。
+|要改什么|从哪里开始|
+|---|---|
+|页面与导航|web/src/main.tsx、web/src/style.css|
+|发布与照片预传|web/src/compose.tsx、web/src/preupload.ts、tests/confirmation.mjs|
+|录音与播放|web/src/voice.tsx、web/src/clip.ts、tests/playback.mjs|
+|登录与权限|internal/httpapi、internal/identity|
+|记录和数据结构|internal/journal、internal/database|
+|备份与恢复|deploy/snapshot.py、tests/portable.mjs|
 
-先补回归，运行 npm run check 和 git diff --check。新增文件同步 scripts/source-files.txt，新增依赖说明许可与替代方案。更新 README、CHANGELOG、版本说明及相关部署文档。交接列出实测、未测、数据兼容与回退。发布须经维护者审核。
+保持单人私密。只有明确发布才能创建记录。搜索地点、预传照片都不能发布。不要持久保存草稿，保留原文、时间和附件顺序。
+
+按[贡献指南](CONTRIBUTING.md)补测试并检查改动。界面截图用合成数据。同步更新用户实际会读到的说明，列出未验证的情况和撤回方法。未经请求不要部署。

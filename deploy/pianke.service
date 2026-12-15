@@ -1,5 +1,5 @@
 [Unit]
-Description=Pianke v1.0.0-rc.2 private trial
+Description=Pianke v1.0.0-rc.2
 After=network.target
 
 [Service]
@@ -7,12 +7,12 @@ Type=simple
 User=pianke
 Group=pianke
 UMask=0077
-StateDirectory=pianke-trial
+StateDirectory=pianke
 StateDirectoryMode=0700
-WorkingDirectory=/var/lib/pianke-trial
-EnvironmentFile=/etc/pianke-trial.conf
+WorkingDirectory=/var/lib/pianke
+EnvironmentFile=/etc/pianke.conf
 EnvironmentFile=-/etc/pianke-maps.conf
-ExecStart=/opt/pianke-v1.0.0-rc.2/pianke -port 5231 -data /var/lib/pianke-trial -origin ${PIANKE_ORIGIN}
+ExecStart=/opt/pianke-v1.0.0-rc.2/pianke -port 5231 -data /var/lib/pianke -origin ${PIANKE_ORIGIN}
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=30
