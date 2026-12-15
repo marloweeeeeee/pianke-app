@@ -1,0 +1,32 @@
+{
+  "name": "pianke",
+  "version": "1.0.0-rc.2",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@11.0.1",
+  "scripts": {
+    "build": "tsc --noEmit && vite build web --outDir ../cmd/pianke/web --emptyOutDir && touch cmd/pianke/web/.keep",
+    "check": "bash tests/check.sh"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "exifr": "7.1.3",
+    "gcoord": "1.0.7",
+    "heic-to": "1.6.7",
+    "leaflet": "1.9.4",
+    "lucide-react": "1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yet-another-react-lightbox": "^3.33.2"
+  },
+  "devDependencies": {
+    "@types/leaflet": "1.9.21",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2"
+  }
+}

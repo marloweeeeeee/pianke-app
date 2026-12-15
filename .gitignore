@@ -1,0 +1,23 @@
+node_modules/
+cmd/pianke/web/*
+!cmd/pianke/web/.keep
+/var/
+/bin/
+.env*
+*.db*
+# Personal exports and instance media must never enter source control.
+*.zip
+objects/
+打开片刻.html
+关于这份记录.txt
+记录/
+attachments/
+memos/
+DATABASE.sha256
+*.sqlite*
+*.pem
+*.key
+*.tar.gz
+*.bundle
+*.log
+/backups/

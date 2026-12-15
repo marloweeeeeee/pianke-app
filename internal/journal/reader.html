@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:; media-src 'self' file:; base-uri 'none'; form-action 'none'"
+  />
+  <title>片刻 · 离线日记</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 32px 18px 90px;
+      max-width: 720px;
+      background: #f7f3e9;
+      color: #322e29;
+      font:
+        16px/1.75 system-ui,
+        sans-serif;
+      overflow-wrap: anywhere;
+    }
+    h1 {
+      font: 32px serif;
+      letter-spacing: 0.16em;
+      margin: 0;
+    }
+    small,
+    time,
+    footer {
+      color: #746559;
+      font-size: 14px;
+    }
+    nav,
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 18px 0;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 0;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: transparent;
+    }
+    input {
+      background: #fffcf5;
+      border: 1px solid #ded5c6;
+      min-width: 0;
+      max-width: 100%;
+      flex: 1;
+    }
+    button[aria-pressed="true"],
+    #more {
+      background: #79583f;
+      color: white;
+    }
+    article {
+      padding: 22px 0;
+      border-top: 1px solid #ded5c6;
+    }
+    p {
+      white-space: pre-wrap;
+      margin: 0.55em 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin: 12px 0;
+    }
+    .grid button {
+      padding: 0;
+      overflow: hidden;
+      aspect-ratio: 1;
+    }
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    audio,
+    canvas {
+      width: 100%;
+      display: block;
+      margin-top: 12px;
+    }
+    blockquote {
+      margin: 16px 0 0;
+      padding: 14px;
+      border-left: 3px solid #906b51;
+      border-radius: 12px;
+      background: #fffdf8;
+    }
+    dialog {
+      background: #171615;
+      color: white;
+      width: min(100%, 960px);
+      border: none;
+      padding: 10px;
+      text-align: center;
+    }
+    dialog::backdrop {
+      background: #000c;
+    }
+    dialog img {
+      display: block;
+      object-fit: contain;
+      height: 68vh;
+    }
+    footer {
+      margin-top: 32px;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <h1>片刻</h1>
+  <small id="total"></small>
+  <nav aria-label="回看"></nav>
+  <div class="tools">
+    <input type="search" placeholder="搜索文字或地点" aria-label="搜索" /><input
+      type="date"
+      aria-label="选择日期"
+      hidden
+    />
+  </div>
+  <main></main>
+  <button id="more" hidden>继续阅读</button>
+  <footer>离线日记 · 地图轮廓来自 Natural Earth</footer>
+  <dialog>
+    <img alt="照片原件" /><button>上一张</button><button>关闭</button
+    ><button>下一张</button>
+  </dialog>
+  <script>
+    "use strict";
+    /*DATA*/
+    const root = document.querySelector("main"),
+      nav = document.querySelector("nav"),
+      search = document.querySelector("[type=search]"),
+      day = document.querySelector("[type=date]"),
+      more = document.querySelector("#more"),
+      viewer = document.querySelector("dialog");
+    const byId = new Map(records.map((r) => [r.uid, r]));
+    let tab = "动态",
+      matched = [],
+      cursor = 0;
+    const make = (parent, tag, text = "") => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    };
+    document.querySelector("#total").textContent =
+      records.length + " 个片刻 · 含归档";
+    function show(images, i) {
+      const move = (n) => {
+        i = (i + n + images.length) % images.length;
+        loadPhoto(viewer.querySelector("img"),images[i]);
+      };
+      const [prev, close, next] = viewer.querySelectorAll("button");
+      prev.hidden = next.hidden = images.length < 2;
+      prev.onclick = () => move(-1);
+      next.onclick = () => move(1);
+      close.onclick = () => viewer.close();
+      viewer.onkeydown = (e) => {
+        if (e.key === "ArrowLeft") move(-1);
+        if (e.key === "ArrowRight") move(1);
+      };
+      move(0);
+      viewer.showModal();
+    }
+    function loadPhoto(img,a) {
+      img.onerror = a.type === "image/heic" ? () => {
+        img.onerror = null;
+        img.src = a.path + ".jpg";
+      } : null;
+      img.src = a.path;
+    }
+    function photos(parent, images) {
+      if (!images.length) return;
+      const grid = make(parent, "div");
+      grid.className = "grid";
+      images.forEach((a, i) => {
+        const button = make(grid, "button"),
+          img = make(button, "img");
+        img.alt = "照片 " + (i + 1);
+        img.loading = "lazy";
+        loadPhoto(img,a);
+        button.onclick = () => show(images, i);
+      });
+    }
+    const pictures = (r) =>
+      r.attachments.filter((a) => a.type.startsWith("image/"));
+    function entry(parent, r, quoted = false) {
+      const el = make(parent, quoted ? "blockquote" : "article");
+      make(el, "time", r.Date.replace("T", " ").slice(0, 16));
+      if (r.Text) make(el, "p", r.Text);
+      photos(el, pictures(r));
+      for (const a of r.attachments)
+        if (a.type.startsWith("audio/")||a.type.startsWith("video/")) {
+          const audio = make(el, a.type.startsWith("video/")?"video":"audio");
+          audio.style.maxWidth="100%";
+          audio.controls = true;
+          audio.preload = "none";
+          audio.src = a.path;
+        }
+      if (r.location) {
+        const p = r.location;
+        make(
+          el,
+          "small",
+          p.placeholder + " · " + p.latitude + ", " + p.longitude,
+        );
+      }
+      if (!quoted && r.pianke.wasReference) {
+        const source = byId.get(r.relations[0]?.memo);
+        if (source) entry(el, source, true);
+        else make(el, "blockquote", "原记录已删除");
+      }
+    }
+    function map() {
+      const canvas = make(root, "canvas");
+      canvas.width = 1440;
+      canvas.height = 720;
+      canvas.setAttribute("aria-label", "足迹分布");
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#e4eded";
+      ctx.fillRect(0, 0, 1440, 720);
+      ctx.fillStyle = "#c6ccb0";
+      for (const f of land.features) {
+        const g = f.geometry;
+        for (const polygon of g.type === "Polygon"
+          ? [g.coordinates]
+          : g.coordinates) {
+          ctx.beginPath();
+          for (const ring of polygon) {
+            ring.forEach(([x, y], i) =>
+              ctx[i ? "lineTo" : "moveTo"]((x + 180) * 4, (90 - y) * 4),
+            );
+            ctx.closePath();
+          }
+          ctx.fill("evenodd");
+        }
+      }
+      ctx.fillStyle = "#a44229";
+      for (const { location: p } of matched) {
+        ctx.beginPath();
+        ctx.arc(
+          (180 + p.longitude) * 4,
+          (90 - p.latitude) * 4,
+          7,
+          0,
+          2 * Math.PI,
+        );
+        ctx.fill();
+      }
+    }
+    function append() {
+      const part = matched.slice(cursor, cursor + 30);
+      if (tab === "相册") photos(root, part.flatMap(pictures));
+      else for (const r of part) entry(root, r);
+      cursor += part.length;
+      more.hidden = cursor >= matched.length;
+    }
+    function render() {
+      root.replaceChildren();
+      cursor = 0;
+      for (const b of nav.children)
+        b.setAttribute("aria-pressed", String(b.textContent === tab));
+      day.hidden = tab !== "日历";
+      const q = search.value.trim().toLowerCase().split(/\s+/);
+      matched = records.filter((r) => {
+        if ((r.state === "ARCHIVED") !== (tab === "归档")) return false;
+        if (
+          (tab === "足迹" && !r.location) ||
+          (tab === "相册" && !pictures(r).length) ||
+          (!day.hidden && day.value && !r.Date.startsWith(day.value))
+        )
+          return false;
+        const text = (
+          r.Text +
+          " " +
+          (r.location?.placeholder || "")
+        ).toLowerCase();
+        return q.every((word) => text.includes(word));
+      });
+      if (!matched.length) make(root, "p", "没有找到记录。");
+      else if (tab === "足迹") map();
+      append();
+    }
+    for (const name of ["动态", "日历", "相册", "足迹", "归档"])
+      make(nav, "button", name).onclick = () => {
+        tab = name;
+        search.value = "";
+        day.value = "";
+        render();
+      };
+    more.onclick = append;
+    search.oninput = day.oninput = render;
+    render();
+  </script>
+</html>

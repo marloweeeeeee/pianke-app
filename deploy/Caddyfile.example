@@ -1,0 +1,7 @@
+# Dedicated host. Replace the sample hostname and restrict access to testers.
+journal.example.org {
+    request_body {
+        max_size 64MiB
+    }
+    reverse_proxy 127.0.0.1:5231
+}

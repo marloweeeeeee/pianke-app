@@ -1,0 +1,30 @@
+[Unit]
+Description=Pianke v1.0.0-rc.2 private trial
+After=network.target
+
+[Service]
+Type=simple
+User=pianke
+Group=pianke
+UMask=0077
+StateDirectory=pianke-trial
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/pianke-trial
+EnvironmentFile=/etc/pianke-trial.conf
+EnvironmentFile=-/etc/pianke-maps.conf
+ExecStart=/opt/pianke-v1.0.0-rc.2/pianke -port 5231 -data /var/lib/pianke-trial -origin ${PIANKE_ORIGIN}
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+Environment=GOMEMLIMIT=192MiB
+Environment=GOMAXPROCS=2
+
+[Install]
+WantedBy=multi-user.target
