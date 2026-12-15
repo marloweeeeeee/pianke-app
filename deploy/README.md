@@ -6,7 +6,26 @@
 
 ## 1. 准备程序
 
-本页对应 **v1.0.0-rc.2**。文档链接可在[线上手册](https://github.com/marloweeeeeee/pianke-app/tree/main/deploy)中打开。在 Linux 构建机上按[贡献指南](../CONTRIBUTING.md)打包。服务器上用 `uname -m` 查看架构，x86_64 选择 amd64，aarch64 选择 arm64。把对应压缩包传到服务器，与构建机的 SHA256SUMS 核对摘要，解压后进入包目录。
+从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.3) 获取 **v1.0.0-rc.3**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
+
+~~~bash
+set -euo pipefail
+case "$(uname -m)" in
+  x86_64) arch=amd64 ;;
+  aarch64|arm64) arch=arm64 ;;
+  *) echo '暂时没有适合这台机器的安装包'; exit 1 ;;
+esac
+base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.3
+pkg=pianke-v1.0.0-rc.3-linux-$arch
+curl -fLO "$base/$pkg.tar.gz"
+curl -fLO "$base/SHA256SUMS"
+grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum -c -
+tar -xzf "$pkg.tar.gz"
+cd "$pkg"
+./pianke -version
+~~~
+
+已有实例请直接看[更新和回退](README.md#更新和回退)。[常见问题与配置](../docs/faq.md)
 
 ## 2. 创建账号
 
@@ -16,12 +35,12 @@
 set -euo pipefail
 sudo useradd --system --user-group --home-dir /var/lib/pianke --no-create-home --shell /usr/sbin/nologin pianke
 sudo install -d -m 0700 -o pianke -g pianke /var/lib/pianke
-sudo install -d -m 0755 /opt/pianke-v1.0.0-rc.2
-sudo install -m 0755 pianke /opt/pianke-v1.0.0-rc.2/pianke
-sudo install -m 0644 backup.sh snapshot.py /opt/pianke-v1.0.0-rc.2/
+sudo install -d -m 0755 /opt/pianke-v1.0.0-rc.3
+sudo install -m 0755 pianke /opt/pianke-v1.0.0-rc.3/pianke
+sudo install -m 0644 backup.sh snapshot.py /opt/pianke-v1.0.0-rc.3/
 sudo install -m 0644 pianke.service /etc/systemd/system/pianke.service
 sudo -v
-systemd-ask-password '片刻密码' | sudo -n -u pianke /opt/pianke-v1.0.0-rc.2/pianke -data /var/lib/pianke -init-owner owner
+systemd-ask-password '片刻密码' | sudo -n -u pianke /opt/pianke-v1.0.0-rc.3/pianke -data /var/lib/pianke -init-owner owner
 ~~~
 
 账号名是 `owner`，可在执行前改成喜欢的名字。请保存好密码，至少 10 个字符。服务器模式下网页只提供登录，不开放注册。
@@ -57,7 +76,7 @@ sudo systemctl reload caddy
 
 ~~~bash
 sudo install -d -m 0700 -o pianke -g pianke /var/backups/pianke
-sudo -u pianke bash /opt/pianke-v1.0.0-rc.2/backup.sh /var/lib/pianke /var/backups/pianke
+sudo -u pianke bash /opt/pianke-v1.0.0-rc.3/backup.sh /var/lib/pianke /var/backups/pianke
 ~~~
 
 可以把第二行去掉 `sudo -u pianke` 后加入 pianke 用户的定时任务。备份是明文，请另存加密的异地副本。域名、服务配置和地图密钥单独保管。[验证一次恢复](../docs/data.md)

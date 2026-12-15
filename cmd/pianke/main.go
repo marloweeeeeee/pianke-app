@@ -29,7 +29,7 @@ import (
 var web embed.FS
 var revision = "dev"
 
-const version = "v1.0.0-rc.2"
+const version = "v1.0.0-rc.3"
 
 func validOrigin(s string) bool {
 	u, err := url.Parse(s)

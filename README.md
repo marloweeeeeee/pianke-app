@@ -4,6 +4,12 @@
 
 **一本自己保管的私人日记。** 装在自己的电脑或服务器上，打开浏览器就能写。
 
+A self-hosted journal for one. Write, record and revisit your days. Export an offline copy you can read in a browser.
+
+[本机安装](docs/install.md) · [服务器部署](deploy/README.md) · [常见问题](docs/faq.md)
+
+Linux x86_64 和 ARM64 有现成安装包，无需编译。第一次本机试用预留几分钟，手机访问还需配置 HTTPS。
+
 > 风停了。帆船还在慢慢往山那边走。
 
 傍晚在湖边拍了张照片，想留下的也许就这么一句。打开片刻，选张照片，写下来，点「发布」。不用起标题、选分类，也不用考虑谁会看见。这里的「发布」，只是把它记进自己的日记。
@@ -13,6 +19,27 @@
   <img src="docs/images/calendar.jpg" width="32%" alt="日历，选中五月二十三日，回看当天的两条记录" />
   <img src="docs/images/album.jpg" width="32%" alt="相册，按日期翻看湖边的日落和松林" />
 </p>
+
+*Journal · Calendar · Album*
+
+| 想做的事 | 片刻的选择 |
+| --- | --- |
+| 随手记 | 文字、照片、录音和地点自由组合，不要求标题或分类 |
+| 安静地写 | 单人使用，没有公开动态、关注和点赞，也没有内置 AI 分析 |
+| 随时翻阅 | 浅色与深色、日历、相册、足迹和关键词搜索 |
+| 自己保管 | 密码与通行密钥登录，支持导出、导入和备份 |
+
+<details>
+<summary>看看足迹、深色模式和电脑上的片刻 · Map, dark mode & desktop</summary>
+
+<p align="center">
+  <img src="docs/images/map.jpg" width="36%" alt="足迹地图 · Map" />
+  <img src="docs/images/dark.jpg" width="36%" alt="夜间记录 · Dark mode" />
+</p>
+
+![电脑上的动态 · Desktop journal](docs/images/desktop.jpg)
+
+</details>
 
 ## 忘了是哪一天，也能找回来
 
@@ -36,12 +63,12 @@
 
 如果你有能操作电脑的 AI 编程助手，也可以把下面这段话发给它。
 
-> 请帮我安装片刻 https://github.com/marloweeeeeee/pianke-app 。先读安装指南，检查这台电脑的环境，在新目录安装，只允许本机访问。启动后告诉我打开地址、数据存在哪里、下次怎么启动。账号和密码由我自己填写。
+> 请帮我安装片刻 https://github.com/marloweeeeeee/pianke-app 。先读安装指南，检查这台电脑的环境，下载对应的官方候选包并核对 SHA256，在新目录安装，只允许本机访问。启动后告诉我打开地址、数据存在哪里、下次怎么启动。账号和密码由我自己填写。
 
 想让正文大一点，或给自己做一个特别的版本？[这里有四个可以直接复制的例子](docs/ai.md)，从安装、测试到调整界面和二次开发。
 
 ---
 
-当前为 **v1.0.0-rc.2 发布候选版**。长期使用前，建议用几条测试记录试一次备份和恢复。上图为实际界面，使用虚构日记与示例插画。
+当前为 **v1.0.0-rc.3 发布候选版**。长期使用前，建议用几条测试记录试一次备份和恢复。上图为实际界面，使用虚构日记与示例插画。
 
-[为什么做片刻](docs/philosophy.md) · [参与开发](CONTRIBUTING.md) · [安全](SECURITY.md) · [AGPL-3.0](LICENSE) · [第三方许可](THIRD_PARTY.md)
+[为什么做片刻](docs/philosophy.md) · [架构](docs/architecture.md) · [参与开发](CONTRIBUTING.md) · [安全](SECURITY.md) · [AGPL-3.0](LICENSE) · [第三方许可](THIRD_PARTY.md)

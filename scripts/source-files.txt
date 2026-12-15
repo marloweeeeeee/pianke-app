@@ -1,3 +1,5 @@
+.github/ISSUE_TEMPLATE/bug.md
+.github/pull_request_template.md
 .github/workflows/check.yml
 .gitignore
 AGENTS.md
@@ -17,10 +19,15 @@ deploy/package.sh
 deploy/pianke.service
 deploy/snapshot.py
 docs/ai.md
+docs/architecture.md
 docs/data.md
+docs/faq.md
 docs/images/album.jpg
 docs/images/calendar.jpg
+docs/images/dark.jpg
+docs/images/desktop.jpg
 docs/images/journal.jpg
+docs/images/map.jpg
 docs/install.md
 docs/map-data.md
 docs/philosophy.md

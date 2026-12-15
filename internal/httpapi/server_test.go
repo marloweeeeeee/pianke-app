@@ -42,7 +42,7 @@ func TestProxyBoundary(t *testing.T) {
 	if owner.Initialize("other", pass) == nil {
 		t.Fatal("replaced owner")
 	}
-	app := New(origin, "v1.0.0-rc.2 test", fstest.MapFS{}, db, t.TempDir())
+	app := New(origin, "v1.0.0-rc.3 test", fstest.MapFS{}, db, t.TempDir())
 	var cookie *http.Cookie
 	call := func(method, path, from, csrf, body string, expected int) *httptest.ResponseRecorder {
 		t.Helper()

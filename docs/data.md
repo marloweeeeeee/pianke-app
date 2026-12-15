@@ -17,18 +17,18 @@
 <details>
 <summary>将片刻 ZIP 导入一个新实例</summary>
 
-以下命令在 Linux 项目目录执行。把 owner 换成导出时的账号名。预先把 ZIP 放在自己有权读取的路径。目标目录必须不存在，父目录需有足够的解压空间。
+以下命令在 Linux 安装包解压目录执行。把 owner 换成导出时的账号名。预先把 ZIP 放在自己有权读取的路径。目标目录必须不存在，父目录需有足够的解压空间。
 
 ~~~bash
-./bin/pianke -import-zip "$HOME/export.zip" -init-owner owner -data "$HOME/Pianke-import" -dry-run
+./pianke -import-zip "$HOME/export.zip" -init-owner owner -data "$HOME/Pianke-import" -dry-run
 ~~~
 
 校验成功后，执行下面的命令并输入新密码。ZIP 不包含原账号的完整登录凭据，需要重新登记通行密钥。
 
 ~~~bash
 set -o pipefail
-systemd-ask-password '新密码' | ./bin/pianke -import-zip "$HOME/export.zip" -init-owner owner -data "$HOME/Pianke-import"
-./bin/pianke -data "$HOME/Pianke-import" -port 5232
+systemd-ask-password '新密码' | ./pianke -import-zip "$HOME/export.zip" -init-owner owner -data "$HOME/Pianke-import"
+./pianke -data "$HOME/Pianke-import" -port 5232
 ~~~
 
 打开 http://127.0.0.1:5232 检查记录和附件。确认无误前保留原数据。
@@ -37,11 +37,11 @@ systemd-ask-password '新密码' | ./bin/pianke -import-zip "$HOME/export.zip" -
 
 ## 备份整个实例
 
-适用于 Linux、Python 3.11+、SQLite 3.38+，需要支持硬链接和原子改名的本地文件系统。下例在项目根目录执行，假定按[本机安装指南](install.md)启动。服务器用户应改用服务账号和实际数据目录。
+适用于 Linux、Python 3.11+、SQLite 3.38+，需要支持硬链接和原子改名的本地文件系统。下例在安装包解压目录执行，假定按[本机安装指南](install.md)启动。服务器用户应改用服务账号和实际数据目录。
 
 ~~~bash
 mkdir -p -m 700 "$HOME/Pianke-backups"
-bash deploy/backup.sh "$HOME/Pianke" "$HOME/Pianke-backups"
+bash ./backup.sh "$HOME/Pianke" "$HOME/Pianke-backups"
 ~~~
 
 程序运行时也能执行。把第二行加入定时任务即可定期备份。每次生成独立数据库，未变化的附件通过硬链接节省空间。不要编辑快照文件。脚本不会自动删除旧快照，需定期检查空间、退出码和 latest 指向的时间。
@@ -53,8 +53,8 @@ bash deploy/backup.sh "$HOME/Pianke" "$HOME/Pianke-backups"
 先恢复到一个不存在的新目录，不要覆盖原数据。
 
 ~~~bash
-python3 deploy/snapshot.py restore "$HOME/Pianke-backups/latest" "$HOME/Pianke-restored"
-./bin/pianke -data "$HOME/Pianke-restored" -port 5232
+python3 ./snapshot.py restore "$HOME/Pianke-backups/latest" "$HOME/Pianke-restored"
+./pianke -data "$HOME/Pianke-restored" -port 5232
 ~~~
 
 用原账号登录 http://127.0.0.1:5232，检查最早和最新的记录，点开照片、播放录音。恢复失败时先保留原目录，检查空间和快照完整性。若用的是服务器，请在受保护的环境中验证，勿将本机模式直接暴露到公网。

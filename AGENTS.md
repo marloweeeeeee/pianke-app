@@ -2,6 +2,8 @@
 
 先读 [README](README.md) 和[产品理念](docs/philosophy.md)。从用户的具体操作开始，检查现有行为，优先用小改动解决问题。不要读取个人日记、导出文件或真实配置。只用临时目录和合成样本。
 
+先看[架构](docs/architecture.md)。增删或重命名文件时同步审查 scripts/source-files.txt。发布包按已提交的清单收录源码，漏列可能导致打包失败或文档缺失。不要加入个人配置、数据或构建产物。
+
 |要改什么|从哪里开始|
 |---|---|
 |页面与导航|web/src/main.tsx、web/src/style.css|
