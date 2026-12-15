@@ -1,6 +1,7 @@
 .github/ISSUE_TEMPLATE/bug.md
 .github/pull_request_template.md
 .github/workflows/check.yml
+.github/workflows/package.yml
 .gitignore
 AGENTS.md
 CHANGELOG.md

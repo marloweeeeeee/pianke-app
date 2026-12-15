@@ -271,8 +271,7 @@ try {
   await page.locator(".yarl__slide_current img").first().tap();
   await page.locator(".yarl__container").waitFor({ state: "detached" });
   await click("动态");
-  async function action(label) {
-    const article = page.locator("article").first();
+  async function action(label, article = page.locator("article").first()) {
     await article.locator("summary").click();
     await article.getByRole("button", { name: label, exact: true }).click();
   }
@@ -635,10 +634,13 @@ try {
   await click("数据");
   await click("归档");
   await page.getByRole("heading", { name: "归档" }).waitFor();
-  await audio.waitFor({ state: "attached" });
-  await action("删除");
+  const archived = page.locator(".archiveReader article").filter({
+    has: page.locator(`.player[data-src="${audioPath}"]`),
+  });
+  await archived.waitFor();
+  await action("删除", archived);
   await click("永久删除");
-  await audio.waitFor({ state: "detached" });
+  await archived.waitFor({ state: "detached" });
   assert.equal((await page.request.get(origin + audioPath)).status(), 404);
   console.log(
     "PASS v0.4 microphone, location, private range, local map, snapshot, archive and deletion",
