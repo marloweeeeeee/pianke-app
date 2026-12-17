@@ -25,6 +25,7 @@ deploy/snapshot.py
 docs/ai.md
 docs/architecture.md
 docs/data.md
+docs/docker.md
 docs/faq.md
 docs/images/album.jpg
 docs/images/calendar.jpg

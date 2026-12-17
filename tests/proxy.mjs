@@ -187,7 +187,11 @@ try {
     assert.equal(result.status(), 200);
     assert.deepEqual(
       await result.body(),
-      await readFile(join(binary, "..", "source.tar.gz")),
+      await readFile(
+        process.env.TEST_IMAGE
+          ? "cmd/pianke/web/assets/source.tar.gz"
+          : join(binary, "..", "source.tar.gz"),
+      ),
     );
   }
   await click("设备");

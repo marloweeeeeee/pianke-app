@@ -6,7 +6,7 @@ ARG REVISION
 LABEL org.opencontainers.image.source="https://github.com/marloweeeeeee/pianke-app" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.revision=${REVISION}
-COPY linux-${TARGETARCH}/pianke /usr/local/bin/pianke
+COPY --chmod=0755 linux-${TARGETARCH}/pianke /usr/local/bin/pianke
 COPY linux-${TARGETARCH}/licenses/ /licenses/dependencies/
 COPY linux-${TARGETARCH}/*LICENSE* linux-${TARGETARCH}/THIRD_PARTY.md linux-${TARGETARCH}/fonts-OFL.txt /licenses/
 USER 10001:10001

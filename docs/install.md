@@ -1,4 +1,6 @@
-# 在 Linux 电脑上安装
+# 在 Linux 电脑上安装二进制包
+
+已有 Docker？推荐[使用 Compose 安装](docker.md)。
 
 从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.5) 获取 **v1.0.0-rc.5**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
 
@@ -65,6 +67,6 @@ systemctl --user enable --now pianke
 
 取消自启并停止服务用 `systemctl --user disable --now pianke`。
 
-片刻把网页和服务打包成一个程序，数据单独放一个目录。当前不提供 Docker 镜像，程序只监听回环地址，普通容器端口映射无法直接访问。macOS 和 Windows 用户可以在 Linux 虚拟机中运行，或用浏览器访问已部署的 HTTPS 站点。
+片刻把网页和服务打包成一个程序，数据单独放一个目录。也可使用 [Docker Compose 安装](docker.md)。macOS 和 Windows 用户可以在 Linux 虚拟机中运行，或用浏览器访问已部署的 HTTPS 站点。
 
 [常见问题与配置](faq.md) · [从源码构建](../CONTRIBUTING.md)

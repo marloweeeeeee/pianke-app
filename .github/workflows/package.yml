@@ -2,7 +2,7 @@ name: Package draft
 on:
   workflow_dispatch:
   push:
-    branches: [feature/docker-rc5]
+    branches: ['feature/docker-*']
 permissions:
   contents: read
 jobs:
@@ -37,9 +37,33 @@ jobs:
           name: linux
           path: ${{ runner.temp }}/packages/
           retention-days: 1
+  arm64:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: packages
+      - run: |
+          set -euo pipefail
+          bash tests/image-context.sh "$RUNNER_TEMP/context" packages
+          image=$(awk '/^x-image:/{print $3}' compose.yaml)
+          docker build --build-arg REVISION="$GITHUB_SHA" -t "$image" "$RUNNER_TEMP/context"
+          docker image inspect "$image" --format 'bytes={{.Size}} arch={{.Architecture}} user={{.Config.User}}'
+          docker run --rm "$image" -version | grep -F "$GITHUB_SHA"
+          cd packages
+          trap 'docker compose down' EXIT
+          docker compose up -d --pull never
+          curl --retry 6 --retry-all-errors -fsS http://127.0.0.1:5231/healthz | grep -F "$GITHUB_SHA"
+          test "$(docker compose exec -T pianke id -u)" = 10001
   attach:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, arm64]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -69,5 +93,9 @@ jobs:
           image=ghcr.io/marloweeeeeee/pianke-app:$tag
           grep -Fx "x-image: &image $image" compose.yaml
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker buildx imagetools inspect "$image" >/dev/null 2>check-error; then
+            echo "Version already published"; exit 1
+          fi
+          grep -Eiq 'not found|manifest unknown' check-error || { cat check-error; exit 1; }
           docker buildx build --platform linux/amd64,linux/arm64 --build-arg REVISION="$GITHUB_SHA" -t "$image" --push "$RUNNER_TEMP/context"
           gh release upload "$tag" SHA256SUMS compose.yaml pianke-*.tar.gz

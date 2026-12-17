@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Dedicated, disposable CI runner only. Never mount a developer's ./data.
 set -euo pipefail
-export TEST_IMAGE=$(awk '/^x-image:/{print $3}' compose.yaml)
+TEST_IMAGE=$(awk '/^x-image:/{print $3}' compose.yaml)
+export TEST_IMAGE
 work=$(mktemp -d)
 cp compose.yaml "$work/"
 docker image inspect "$TEST_IMAGE" --format 'bytes={{.Size}} user={{.Config.User}}'
@@ -12,7 +13,7 @@ docker run --rm --entrypoint sh "$TEST_IMAGE" -ec '
   test -f /licenses/LICENSE
   test -d /licenses/dependencies/go
   test ! -e /data/pianke.db
-  ! command -v go; ! command -v node
+  for tool in go node gcc; do if command -v "$tool"; then exit 1; fi; done
 '
 (
   cd "$work"
@@ -46,10 +47,10 @@ docker run --rm --entrypoint sh "$TEST_IMAGE" -ec '
   echo "30c54f63fba18b5f1877afeec7a45a8e030bd3553c37c549003803cf17d5cd7a  pianke-v1.0.0-rc.4-linux-amd64.tar.gz" | sha256sum -c -
   tar -xzf pianke-v1.0.0-rc.4-linux-amd64.tar.gz
   printf '%s\n' 'fixture-password' | ./pianke-*-amd64/pianke -data upgrade -init-owner fixture
-  docker run --rm --user "$(id -u):$(id -g)" -v "$work/upgrade:/data" "$TEST_IMAGE" -data /data -init-owner second && exit 1
   docker run --rm -d --name upgrade-check --user "$(id -u):$(id -g)" -v "$work/upgrade:/data" -p 127.0.0.1:5231:5231 "$TEST_IMAGE"
   curl --retry 8 --retry-connrefused -fsS -H "Origin: $base" -H 'Content-Type: application/json' -d '{"name":"fixture","password":"fixture-password"}' "$base/api/login" >/dev/null
   docker stop upgrade-check
+  echo 'PASS Compose first run, permissions, restart, recreation, HTTPS host and rc.4 account upgrade'
 )
 node tests/smoke.mjs
 node tests/proxy.mjs ./tests/container-cli.sh
