@@ -2,6 +2,8 @@
 
 准备 Docker Engine 28 以上和 Compose v2.24 以上，或近期版本的 Docker Desktop。支持 Linux 容器，架构为 amd64 或 arm64。无需单独安装数据库、Go 或 Node.js。
 
+三条路选一条：[电脑试用](#在自己的电脑上试用) · [装在 NAS 上](#装在-nas-上) · [手机访问](#从手机访问)。三者用同一份 compose.yaml 和同一个 data 目录，之后可迁移，不必重建账号。
+
 ## 在自己的电脑上试用
 
 新建一个空文件夹，把[发布页](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.5)的 compose.yaml 放进去。在这个文件夹里打开终端，运行以下命令。
@@ -27,6 +29,17 @@ docker compose up -d
 </details>
 
 **日记在 ./data 里。** 它映射到容器的 /data，里面有数据库和附件。首次启动时 init 容器临时以 root 身份准备空目录，完成后退出，不联网。日记服务以 10001:10001 运行。停止用 `docker compose down`，再次启动仍在原目录执行 `docker compose up -d`。
+
+## 装在 NAS 上
+
+群晖、飞牛等支持 Docker Compose 的 NAS 可以直接用同一份 compose.yaml，无需改镜像。先确认 NAS 是 x86_64 或 arm64，并已安装 Container Manager（群晖）或 Docker 应用（飞牛）。
+
+1. 在共享文件夹里新建一个只放片刻的目录，如 `docker/pianke`，把发布页的 compose.yaml 放进去。日记就在同目录的 `data` 文件夹里，备份时备份整个目录，不要只备份 compose.yaml。
+2. 群晖在 Container Manager「项目」里新建项目，路径选这个目录，来源选现有的 compose.yaml；飞牛在 Docker 的 Compose 里导入同一文件。启动后 init 容器显示已退出属于正常现象。
+3. 默认只监听 NAS 本机的 127.0.0.1:5231，局域网里的手机、电脑不能直接用 NAS 的 IP 打开。先在 NAS 本机或经 SSH 按上文创建账号，再用 NAS 自带的反向代理（或自己的 HTTPS 代理）把一个域名转发到 127.0.0.1:5231，保留原 Host，并在同目录 .env 里设置 `PIANKE_ORIGIN=https://你的域名` 后重新启动。只改端口映射、或把 5231 转发到公网，都不要做。
+4. 升级前先停项目，备份整个目录，再换新版 compose.yaml 启动。数据目录已有内容时不要改属主或放开权限。
+
+没有域名时，先只在 NAS 本机试用；要长期用手机记录，再按[从手机访问](#从手机访问)配置 HTTPS。
 
 ## 从手机访问
 
@@ -68,3 +81,5 @@ docker compose up -d
 - 遇到权限错误先确认挂载路径、UID 映射和本地磁盘写入权限，已有内容的目录不会被自动改属主。不要将权限放开给所有人。
 - 端口被占时先停止占用 5231 的程序。只改宿主机端口会造成 Host 校验失败。
 - 配置域名后本机 HTTP 地址被拒绝属正常现象。请检查 HTTPS 地址与 PIANKE_ORIGIN 是否一致。
+- NAS 上用局域网 IP 打不开，多半是还没配反向代理：默认只监听 127.0.0.1:5231，见[装在 NAS 上](#装在-nas-上)。不要靠改端口映射绕过。
+- 升级后打不开，先看日志和 data 目录是否还在原处，不要新建空目录重装；回退步骤见[备份、升级与回退](#备份升级与回退)。

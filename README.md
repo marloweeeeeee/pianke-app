@@ -8,7 +8,16 @@ A self-hosted journal for one. Write, record and revisit your days. Export an of
 
 [Docker 快速安装](docs/docker.md) · [Linux 二进制](docs/install.md) · [服务器部署](deploy/README.md) · [常见问题](docs/faq.md)
 
-推荐使用 Docker Compose。Linux x86_64 和 ARM64 也有独立安装包，无需编译。第一次本机试用预留几分钟，手机访问还需配置 HTTPS。
+与 Memos 这类可多人使用、可公开分享的笔记不同，片刻只服务一个人：没有公开动态、关注和点赞，发布即定稿。
+
+| 你想怎么用 | 从这里开始 |
+| --- | --- |
+| 先在自己电脑上试几分钟 | [Docker 快速安装](docs/docker.md#在自己的电脑上试用) |
+| 装在家里的 NAS 上 | [装在 NAS 上](docs/docker.md#装在-nas-上) |
+| 部署到服务器，手机随时记 | [Docker 手机访问](docs/docker.md#从手机访问) 或[服务器部署](deploy/README.md) |
+| 不用 Docker，Linux 直接运行 | [Linux 二进制安装](docs/install.md) |
+
+推荐使用 Docker Compose，支持 Linux x86_64 与 ARM64，无需编译，也无需单独装数据库。手机访问还需一个域名和 HTTPS。数据始终在你指定的目录里，可随时导出带走。
 
 > 风停了。帆船还在慢慢往山那边走。
 
@@ -77,6 +86,6 @@ docker compose up -d
 
 ---
 
-当前为 **v1.0.0-rc.5 发布候选版**。长期使用前，建议用几条测试记录试一次备份和恢复。上图为实际界面，使用虚构日记与示例插画。
+当前为 **v1.0.0-rc.5 发布候选版**。适合只给自己写日记的人；需要多人协作、公开分享或邮件找回密码，请选其他工具。长期使用前，建议用几条测试记录试一次[备份和恢复](docs/data.md#验证恢复)。上图为实际界面，使用虚构日记与示例插画。
 
 [为什么做片刻](docs/philosophy.md) · [架构](docs/architecture.md) · [参与开发](CONTRIBUTING.md) · [安全](SECURITY.md) · [AGPL-3.0](LICENSE) · [第三方许可](THIRD_PARTY.md)

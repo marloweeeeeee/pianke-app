@@ -8,6 +8,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
     volumes:
       - ./data:/data
     entrypoint: ["/bin/sh", "-ec"]
