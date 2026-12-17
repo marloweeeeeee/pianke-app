@@ -1,5 +1,5 @@
 # Context contains only unpacked, verified release packages under linux-ARCH/.
-FROM alpine:3.23
+FROM alpine:3.24
 RUN apk add --no-cache ca-certificates tzdata curl
 ARG TARGETARCH
 ARG REVISION
