@@ -19,9 +19,13 @@ const root = await mkdtemp(join(tmpdir(), "pianke-check-"));
 let dir = join(root, "live");
 let app, origin, browser;
 async function start() {
-  app = spawn("./bin/pianke", ["-data", dir, "-port", "0"], {
-    stdio: ["ignore", "pipe", "inherit"],
-  });
+  app = spawn(
+    process.env.TEST_IMAGE ? "./tests/container-cli.sh" : "./bin/pianke",
+    ["-data", dir, "-port", "0"],
+    {
+      stdio: ["ignore", "pipe", "inherit"],
+    },
+  );
   origin = await Promise.race([
     once(app.stdout, "data").then(([b]) => b.toString().trim()),
     once(app, "exit").then(() => {

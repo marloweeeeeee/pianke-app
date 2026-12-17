@@ -1,6 +1,6 @@
 # 遇到问题时
 
-以下命令从 Linux 安装包解压目录运行。先确认用的是哪份数据，再改配置。
+Docker 用户先看[容器排错](docker.md#排错)。以下命令从 Linux 安装包解压目录运行。先确认用的是哪份数据，再改配置。
 
 ### 忘了密码怎么办？
 
@@ -41,7 +41,8 @@
 | 命令行参数 | 用途 |
 | --- | --- |
 | -data | 数据目录，默认当前目录下的 var，建议用绝对路径 |
-| -port | 仅监听 127.0.0.1，默认 5231，0 自动分配 |
+| -listen | 默认 127.0.0.1，容器内显式使用 0.0.0.0，宿主机仍只映射本机地址 |
+| -port | 默认 5231，0 自动分配 |
 | -origin | 反向代理对外的 HTTPS 地址，本机留空 |
 | -init-owner | 初始化账号名，从标准输入读取密码，完成后退出 |
 | -version | 打印版本信息并退出 |
@@ -50,7 +51,7 @@
 
 | 环境变量 | 读取位置 |
 | --- | --- |
-| PIANKE_ORIGIN | systemd 服务模板从 /etc/pianke.conf 读取并传给 -origin |
+| PIANKE_ORIGIN | Compose 从 .env 读取，systemd 服务模板从 /etc/pianke.conf 读取并传给 -origin |
 | AMAP_WEB_SERVICE_KEY | 可选，高德地点查询，保存在 /etc/pianke-maps.conf |
 | TIANDITU_BROWSER_KEY | 可选，天地图底图，会发给浏览器，请限制域名 |
 | RESTIC_REPOSITORY | backup.sh 设置此变量后调用 restic，需预先初始化仓库并为定时任务配置凭据，如 RESTIC_PASSWORD_FILE |

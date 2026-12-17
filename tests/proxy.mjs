@@ -63,7 +63,7 @@ try {
   function invoke(extra, input = "") {
     const result = spawnSync(binary, [...args, ...extra], {
       input,
-      timeout: 4000,
+      timeout: process.env.TEST_IMAGE ? 20000 : 4000,
     });
     if (result.error) throw result.error;
     return result.status;
@@ -187,7 +187,11 @@ try {
     assert.equal(result.status(), 200);
     assert.deepEqual(
       await result.body(),
-      await readFile(join(binary, "..", "source.tar.gz")),
+      await readFile(
+        process.env.TEST_IMAGE
+          ? "cmd/pianke/web/assets/source.tar.gz"
+          : join(binary, "..", "source.tar.gz"),
+      ),
     );
   }
   await click("设备");

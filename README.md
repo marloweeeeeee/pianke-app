@@ -6,9 +6,9 @@
 
 A self-hosted journal for one. Write, record and revisit your days. Export an offline copy you can read in a browser.
 
-[本机安装](docs/install.md) · [服务器部署](deploy/README.md) · [常见问题](docs/faq.md)
+[Docker 快速安装](docs/docker.md) · [Linux 二进制](docs/install.md) · [服务器部署](deploy/README.md) · [常见问题](docs/faq.md)
 
-Linux x86_64 和 ARM64 有现成安装包，无需编译。第一次本机试用预留几分钟，手机访问还需配置 HTTPS。
+推荐使用 Docker Compose。Linux x86_64 和 ARM64 也有独立安装包，无需编译。第一次本机试用预留几分钟，手机访问还需配置 HTTPS。
 
 > 风停了。帆船还在慢慢往山那边走。
 
@@ -59,7 +59,15 @@ Linux x86_64 和 ARM64 有现成安装包，无需编译。第一次本机试用
 
 ## 开始使用
 
-[在 Linux 电脑上安装](docs/install.md) · [部署到服务器，用手机记录](deploy/README.md)
+已安装 Docker 和 Compose 的用户，在一个新建的空目录下载 [compose.yaml](https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.5/compose.yaml)，执行以下命令。
+
+~~~bash
+docker compose up -d
+~~~
+
+在这台电脑打开 http://127.0.0.1:5231 创建账号。日记保存在当前目录的 **data** 文件夹。请保留它，并定期备份。
+
+[Docker 安装与升级](docs/docker.md) · [在 Linux 电脑上安装](docs/install.md) · [部署到服务器，用手机记录](deploy/README.md)
 
 如果你有能操作电脑的 AI 编程助手，也可以把下面这段话发给它。
 
@@ -69,6 +77,6 @@ Linux x86_64 和 ARM64 有现成安装包，无需编译。第一次本机试用
 
 ---
 
-当前为 **v1.0.0-rc.4 发布候选版**。长期使用前，建议用几条测试记录试一次备份和恢复。上图为实际界面，使用虚构日记与示例插画。
+当前为 **v1.0.0-rc.5 发布候选版**。长期使用前，建议用几条测试记录试一次备份和恢复。上图为实际界面，使用虚构日记与示例插画。
 
 [为什么做片刻](docs/philosophy.md) · [架构](docs/architecture.md) · [参与开发](CONTRIBUTING.md) · [安全](SECURITY.md) · [AGPL-3.0](LICENSE) · [第三方许可](THIRD_PARTY.md)

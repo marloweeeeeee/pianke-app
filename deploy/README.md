@@ -1,5 +1,7 @@
 # 在服务器上运行片刻
 
+使用 Docker 的用户请先按[容器服务器指南](../docs/docker.md#从手机访问)初始化账号。本页其余步骤适用于二进制安装。
+
 如果只在自己的电脑上写日记，照[本机安装指南](../docs/install.md)做就够了。想从手机访问同一份记录，可以在一台 Linux 服务器上部署片刻。
 
 以下示例使用 systemd 和 Caddy。准备一个指向服务器的域名，把示例中的 `journal.example.org` 换成你的域名。只让 Caddy 对外提供 HTTPS，片刻监听本机的 5231 端口。
@@ -8,7 +10,7 @@
 
 ## 1. 准备程序
 
-从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.4) 获取 **v1.0.0-rc.4**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
+从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.5) 获取 **v1.0.0-rc.5**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
 
 ~~~bash
 set -euo pipefail
@@ -17,8 +19,8 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo '暂时没有适合这台机器的安装包'; exit 1 ;;
 esac
-base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.4
-pkg=pianke-v1.0.0-rc.4-linux-$arch
+base=https://github.com/marloweeeeeee/pianke-app/releases/download/v1.0.0-rc.5
+pkg=pianke-v1.0.0-rc.5-linux-$arch
 curl -fLO "$base/$pkg.tar.gz"
 curl -fLO "$base/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum -c -
@@ -37,12 +39,12 @@ cd "$pkg"
 set -euo pipefail
 sudo useradd --system --user-group --home-dir /var/lib/pianke --no-create-home --shell /usr/sbin/nologin pianke
 sudo install -d -m 0700 -o pianke -g pianke /var/lib/pianke
-sudo install -d -m 0755 /opt/pianke-v1.0.0-rc.4
-sudo install -m 0755 pianke /opt/pianke-v1.0.0-rc.4/pianke
-sudo install -m 0644 backup.sh snapshot.py /opt/pianke-v1.0.0-rc.4/
+sudo install -d -m 0755 /opt/pianke-v1.0.0-rc.5
+sudo install -m 0755 pianke /opt/pianke-v1.0.0-rc.5/pianke
+sudo install -m 0644 backup.sh snapshot.py /opt/pianke-v1.0.0-rc.5/
 sudo install -m 0644 pianke.service /etc/systemd/system/pianke.service
 sudo -v
-systemd-ask-password '片刻密码' | sudo -n -u pianke /opt/pianke-v1.0.0-rc.4/pianke -data /var/lib/pianke -init-owner owner
+systemd-ask-password '片刻密码' | sudo -n -u pianke /opt/pianke-v1.0.0-rc.5/pianke -data /var/lib/pianke -init-owner owner
 ~~~
 
 账号名是 `owner`，可在执行前改成喜欢的名字。请保存好密码，至少 10 个字符。服务器模式下网页只提供登录，不开放注册。
@@ -78,7 +80,7 @@ sudo systemctl reload caddy
 
 ~~~bash
 sudo install -d -m 0700 -o pianke -g pianke /var/backups/pianke
-sudo -u pianke bash /opt/pianke-v1.0.0-rc.4/backup.sh /var/lib/pianke /var/backups/pianke
+sudo -u pianke bash /opt/pianke-v1.0.0-rc.5/backup.sh /var/lib/pianke /var/backups/pianke
 ~~~
 
 可以把第二行去掉 `sudo -u pianke` 后加入 pianke 用户的定时任务。备份是明文，请另存加密的异地副本。域名、服务配置和地图密钥单独保管。[验证一次恢复](../docs/data.md)

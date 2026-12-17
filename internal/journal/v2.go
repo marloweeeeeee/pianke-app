@@ -170,7 +170,7 @@ func ImportV2(o V2Options) (report V2Report, err error) {
 		return report, inconsistent
 	}
 	store := Store{DB: db, Dir: dir}
-	manifest, records, e := store.collect(context.Background(), "v1.0.0-rc.4")
+	manifest, records, e := store.collect(context.Background(), "v1.0.0-rc.5")
 	if e != nil || manifest.Counts.Memos != report.Entries || manifest.Counts.Attachments != report.Attachments {
 		return report, inconsistent
 	}

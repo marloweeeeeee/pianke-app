@@ -44,7 +44,7 @@ func TestProxyBoundary(t *testing.T) {
 	}
 	t.Setenv("TIANDITU_BROWSER_KEY", "synthetic-tdt")
 	t.Setenv("AMAP_WEB_SERVICE_KEY", "synthetic-amap")
-	app := New(origin, "v1.0.0-rc.4 test", fstest.MapFS{}, db, t.TempDir())
+	app := New(origin, "v1.0.0-rc.5 test", fstest.MapFS{}, db, t.TempDir())
 	var cookie *http.Cookie
 	call := func(method, path, from, csrf, body string, expected int) *httptest.ResponseRecorder {
 		t.Helper()
