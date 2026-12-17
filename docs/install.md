@@ -1,6 +1,6 @@
 # 在 Linux 电脑上安装二进制包
 
-已有 Docker？推荐[使用 Compose 安装](docker.md)。
+已有 Docker？推荐[使用 Compose 安装](docker.md)。本页适合 Linux x86_64 / ARM64 电脑本机使用；macOS、Windows 请用 Docker，或访问已部署的 HTTPS 站点。
 
 从 [GitHub Releases](https://github.com/marloweeeeeee/pianke-app/releases/tag/v1.0.0-rc.5) 获取 **v1.0.0-rc.5**。下面的命令在 Bash 中自动选择处理器架构，下载并校验安装包。需要 curl、tar 和 sha256sum。请在新目录中操作，校验失败就停下。
 
@@ -45,7 +45,11 @@ mkdir -p -m 700 "$HOME/Pianke"
 
 ## 可选的在线底图
 
-天地图可能拦截部分海外服务器的出口 IP。片刻默认使用离线轮廓，点「使用天地图」后才由浏览器直接取图，能否加载取决于设备网络。需要在线底图时，在天地图控制台创建「浏览器端」应用，域名白名单只填实际站点域名（如 journal.example.org，不含协议、路径和端口），将密钥填入 TIANDITU_BROWSER_KEY。未配置时不显示按钮。 本机试用可跳过。使用域名时请看[地图配置与隐私](map-data.md)。
+本机试用可跳过，足迹默认离线。用域名长期使用、想开启在线底图时，再看[地图配置与隐私](map-data.md)。
+
+## 更新
+
+先按 Ctrl+C 停止，[备份数据目录](data.md#备份整个实例)，再下载新版安装包解压到新目录，用同一数据目录启动。核对记录无误前保留旧程序；出问题就停服，用旧程序和升级前备份恢复。数据格式如有变化，[版本记录](../CHANGELOG.md)会写明。
 
 ## 登录电脑后自动启动
 
@@ -67,6 +71,6 @@ systemctl --user enable --now pianke
 
 取消自启并停止服务用 `systemctl --user disable --now pianke`。
 
-片刻把网页和服务打包成一个程序，数据单独放一个目录。也可使用 [Docker Compose 安装](docker.md)。macOS 和 Windows 用户可以在 Linux 虚拟机中运行，或用浏览器访问已部署的 HTTPS 站点。
+片刻把网页和服务打包成一个程序，数据单独放一个目录。想装到 NAS 或服务器，见 [Docker Compose 安装](docker.md)。
 
 [常见问题与配置](faq.md) · [从源码构建](../CONTRIBUTING.md)
