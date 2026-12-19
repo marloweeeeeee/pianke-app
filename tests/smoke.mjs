@@ -79,6 +79,12 @@ try {
     await click(action);
     await edit.waitFor();
   }
+  assert.match(
+    (await fetch(origin + "/assets/manifest.webmanifest")).headers.get(
+      "content-type",
+    ),
+    /^application\/manifest\+json/,
+  );
   assert.equal((await fetch(origin + "/api/entries")).status, 401);
   await page.goto(origin);
   await click("创建个人账号");

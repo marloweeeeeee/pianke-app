@@ -172,6 +172,47 @@ export async function checkUI(page, click) {
   }
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 390, height: 844 });
+  await click("个人设置");
+  await click("数据");
+  await page.getByText("数据库 · SQLite").waitFor();
+  for (const files of [160000, 200001]) {
+    await page.route(
+      "**/api/storage",
+      async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), exportFiles: files },
+        });
+      },
+      { times: 1 },
+    );
+    await click("刷新");
+    const blocked = files > 200000;
+    await page
+      .getByRole("alert")
+      .filter({ hasText: blocked ? "已超过单份 ZIP" : "即将达到单份 ZIP" })
+      .waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "导出片刻" }).isDisabled(),
+      blocked,
+    );
+    await fit("容量提示");
+    if (!blocked && process.env.PIANKE_SCREENSHOT) {
+      await page
+        .getByRole("button", { name: "导出片刻" })
+        .scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: process.env.PIANKE_SCREENSHOT + ".capacity.png",
+      });
+    }
+  }
+  await click("刷新");
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "已超过单份 ZIP" })
+    .waitFor({ state: "hidden" });
+  await click("关闭设置");
   console.log(
     "PASS journal navigation, four settings panels, filters, calendar, album, map and archive in light and dark at four widths",
   );

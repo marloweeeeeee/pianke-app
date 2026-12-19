@@ -22,9 +22,10 @@ type Staging struct {
 	items map[string]*staged
 }
 type staged struct {
-	owner string
-	photo attachment
-	timer *time.Timer
+	owner    string
+	cancelID string
+	photo    attachment
+	timer    *time.Timer
 }
 
 var Expired = errors.New("staged photo unavailable")
@@ -74,12 +75,32 @@ func thumbnail(dir string, p attachment, index int) error {
 }
 
 func (s *Staging) Add(owner string, r *multipart.Reader) (string, error) {
+	return s.AddUpload(owner, "", r)
+}
+
+var uploadID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// Reserve before decoding. A client may cancel by upload ID before it
+// receives the server ticket. Only a completed ticket can claim a photo.
+func (s *Staging) AddUpload(owner, cancelID string, r *multipart.Reader) (string, error) {
+	if cancelID != "" && !uploadID.MatchString(cancelID) {
+		return "", Invalid
+	}
+	ticket := rand.Text()
+	item := &staged{owner: owner, cancelID: cancelID}
 	s.mu.Lock()
-	full := len(s.items) >= 18
-	s.mu.Unlock()
-	if full || owner == "" {
+	if len(s.items) >= 18 || owner == "" || cancelID != "" && s.lookup(owner, cancelID) != "" {
+		s.mu.Unlock()
 		return "", Conflict
 	}
+	s.items[ticket] = item
+	s.mu.Unlock()
+	completed := false
+	defer func() {
+		if !completed {
+			s.Discard(owner, ticket)
+		}
+	}()
 	part, err := r.NextPart()
 	if err != nil || part.FormName() != "photo" {
 		return "", Invalid
@@ -96,11 +117,14 @@ func (s *Staging) Add(owner string, r *multipart.Reader) (string, error) {
 		os.Remove(filepath.Join(s.dir, p.UID))
 		return "", err
 	}
-	ticket := rand.Text()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	item := &staged{owner: owner, photo: p}
-	s.items[ticket] = item
+	if s.items[ticket] != item {
+		s.remove(p)
+		return "", Expired
+	}
+	item.photo = p
+	completed = true
 	item.timer = time.AfterFunc(30*time.Minute, func() { s.Discard(owner, ticket) })
 	return ticket, nil
 }
@@ -111,8 +135,10 @@ func (s *Staging) Revoke(matches func(string) bool) {
 	for ticket, item := range s.items {
 		if matches(item.owner) {
 			delete(s.items, ticket)
-			item.timer.Stop()
-			s.remove(item.photo)
+			if item.timer != nil {
+				item.timer.Stop()
+				s.remove(item.photo)
+			}
 		}
 	}
 }
@@ -122,24 +148,39 @@ func (s *Staging) remove(p attachment) {
 	os.Remove(path + ".thumb")
 }
 
-func (s *Staging) take(owner, ticket string) *staged {
+// Called under mu. Upload IDs cannot be used as publish tickets.
+func (s *Staging) lookup(owner, id string) string {
+	for ticket, item := range s.items {
+		if item.owner == owner && item.cancelID == id {
+			return ticket
+		}
+	}
+	return ""
+}
+func (s *Staging) take(owner, ticket string, discard bool) *staged {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if discard && uploadID.MatchString(ticket) {
+		ticket = s.lookup(owner, ticket)
+	}
 	item := s.items[ticket]
-	if item == nil || item.owner != owner {
+	if item == nil || item.owner != owner || !discard && item.timer == nil {
 		return nil
 	}
 	delete(s.items, ticket)
+	if item.timer == nil {
+		return nil
+	}
 	item.timer.Stop()
 	return item
 }
 func (s *Staging) Discard(owner, ticket string) {
-	if item := s.take(owner, ticket); item != nil {
+	if item := s.take(owner, ticket, true); item != nil {
 		s.remove(item.photo)
 	}
 }
 func (s *Staging) claim(dir, owner, ticket string) (attachment, error) {
-	item := s.take(owner, ticket)
+	item := s.take(owner, ticket, false)
 	if item == nil {
 		return attachment{}, Expired
 	}

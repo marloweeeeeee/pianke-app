@@ -21,9 +21,15 @@ import (
 
 // ZIP 2.0 + Pianke 1. Only content crosses the account boundary.
 // Keep these limits symmetric with the offline reader in restore.go.
-const maxFiles = 150000
+const MaxExportFiles = 200000
 const maxTotal = 1 << 40
-const maxText = 32 << 20
+const MaxExportMedia = maxTotal - (1 << 30)
+const maxReader = 32 << 30
+
+// ExportBudget includes the extra JPEG generated for each HEIC.
+func ExportBudget(entries, attachments, heic, size int64) (int64, int64) {
+	return 3*entries + attachments + heic + 4, size + heic*maxAttachment
+}
 
 var ErrArchive = errors.New("invalid, incomplete or oversized Pianke archive")
 var objectID = regexp.MustCompile("^[a-zA-Z0-9_-]{1,80}$")
@@ -154,14 +160,14 @@ func (s Store) collect(ctx context.Context, version string) (*manifest, []*recor
 	m.Generator.Name = "Pianke"
 	m.Generator.Version = version
 	m.Scope.Kind = "USER"
-	var size, bodyBytes int64
+	var size, heic int64
 	err = tx.QueryRowContext(ctx, `SELECT name,(SELECT count(*) FROM entry),(SELECT count(*) FROM media),
- (SELECT coalesce(sum(size),0) FROM media),(SELECT coalesce(sum(length(cast(body as blob))),0) FROM entry) FROM owner`).Scan(&m.Scope.User.Username, &m.Counts.Memos, &m.Counts.Attachments, &size, &bodyBytes)
+ (SELECT coalesce(sum(size),0) FROM media),(SELECT count(*) FROM media WHERE mime='image/heic') FROM owner`).Scan(&m.Scope.User.Username, &m.Counts.Memos, &m.Counts.Attachments, &size, &heic)
 	if err != nil {
 		return nil, nil, err
 	}
-	files := m.Counts.Memos*3 + m.Counts.Attachments + 4
-	if files > maxFiles || bodyBytes > maxText || size > maxTotal-(1<<30) {
+	files, mediaBytes := ExportBudget(int64(m.Counts.Memos), int64(m.Counts.Attachments), heic, size)
+	if files > MaxExportFiles || mediaBytes > MaxExportMedia {
 		return nil, nil, ErrArchive
 	}
 	byID := map[int64]*record{}
@@ -194,6 +200,7 @@ func (s Store) collect(ctx context.Context, version string) (*manifest, []*recor
 		r.Updated = time.Unix(updated, 0).UTC()
 		r.Content = "memos/" + r.UID + ".txt"
 		r.Info.SHA = sum([]byte(r.body))
+		r.body = ""
 		byID[r.Info.ID] = r
 		all = append(all, r)
 	}
@@ -216,14 +223,6 @@ func (s Store) collect(ctx context.Context, version string) (*manifest, []*recor
 		r := byID[id]
 		if r == nil || !objectID.MatchString(a.UID) || path != a.UID || extensions[a.Mime] == "" || p.Position != len(r.Files) || !utf8.ValidString(a.Name) || !validMotion(p.Motion, a.Mime) || a.Size > mediaLimit(a.Mime) || a.Size <= 0 {
 			return nil, nil, ErrArchive
-		}
-		if a.Mime == "image/heic" {
-			// The offline compatibility JPEG is also a checked ZIP member.
-			files++
-			size += maxAttachment
-			if files > maxFiles || size > maxTotal-(1<<30) {
-				return nil, nil, ErrArchive
-			}
 		}
 		a.Created = time.Unix(created, 0).UTC()
 		a.Path = a.path()
@@ -252,13 +251,40 @@ var reader []byte
 
 const readme = "用浏览器打开「打开片刻.html」。记录目录可单独阅读，attachments 保存原件。请加密保管整份目录，勿公开分享。仅打开本人可信来源的文件。\n"
 
+// Re-read only one body at a time. A concurrent deletion or change must
+// invalidate the ZIP, never mix two versions or hold SQLite during download.
+func (s Store) readBody(ctx context.Context, r *record) error {
+	if err := s.DB.QueryRowContext(ctx, "SELECT body FROM entry WHERE id=? AND uid=?", r.Info.ID, r.UID).Scan(&r.body); err != nil {
+		return err
+	}
+	if sum([]byte(r.body)) != r.Info.SHA {
+		return ErrArchive
+	}
+	return nil
+}
+
+type byteBudget int64
+
+func (b *byteBudget) Write(p []byte) (int, error) {
+	if int64(len(p)) > int64(*b) {
+		return 0, ErrArchive
+	}
+	*b -= byteBudget(len(p))
+	return len(p), nil
+}
+
 type archiveWriter struct {
-	modified time.Time
-	z        *zip.Writer
-	sums     strings.Builder
+	remaining byteBudget
+	modified  time.Time
+	z         *zip.Writer
+	sums      strings.Builder
 }
 
 func (w *archiveWriter) add(name string, src io.Reader, size int64, expected string) error {
+	if size > int64(w.remaining) {
+		return ErrArchive
+	}
+	w.remaining -= byteBudget(size)
 	dst, err := w.z.CreateHeader(&zip.FileHeader{Name: name, Modified: w.modified, Method: zip.Store})
 	if err != nil {
 		return err
@@ -294,7 +320,7 @@ func (s Store) Export(ctx context.Context, out io.Writer, ui fs.FS, version stri
 	if err != nil {
 		return err
 	}
-	w := archiveWriter{z: zip.NewWriter(out), modified: m.Time}
+	w := archiveWriter{remaining: maxTotal, z: zip.NewWriter(out), modified: m.Time}
 	if err = w.json("manifest.json", m); err != nil {
 		return err
 	}
@@ -302,7 +328,7 @@ func (s Store) Export(ctx context.Context, out io.Writer, ui fs.FS, version stri
 		return err
 	}
 	for _, r := range all {
-		if err = ctx.Err(); err != nil {
+		if err = s.readBody(ctx, r); err != nil {
 			return err
 		}
 		if err = w.json("memos/"+r.UID+".json", r); err != nil {
@@ -314,6 +340,7 @@ func (s Store) Export(ctx context.Context, out io.Writer, ui fs.FS, version stri
 		if err = w.text("记录/"+r.UID+".md", []byte(r.markdown())); err != nil {
 			return err
 		}
+		r.body = ""
 		for _, a := range r.Files {
 			path := filepath.Join(s.Dir, a.UID)
 			st, e := os.Lstat(path)
@@ -349,7 +376,8 @@ func (s Store) Export(ctx context.Context, out io.Writer, ui fs.FS, version stri
 		return err
 	}
 	h := sha256.New()
-	dst := io.MultiWriter(dest, h)
+	readerBudget := byteBudget(maxReader)
+	dst := io.MultiWriter(&readerBudget, &w.remaining, dest, h)
 	head, tail, ok := bytes.Cut(reader, []byte("/*DATA*/"))
 	if !ok {
 		return ErrArchive
@@ -362,6 +390,9 @@ func (s Store) Export(ctx context.Context, out io.Writer, ui fs.FS, version stri
 	}
 	enc := json.NewEncoder(dst)
 	for _, r := range all {
+		if err = s.readBody(ctx, r); err != nil {
+			return err
+		}
 		if err = enc.Encode(struct {
 			*record
 			Text string
@@ -369,6 +400,7 @@ func (s Store) Export(ctx context.Context, out io.Writer, ui fs.FS, version stri
 		}{r, r.displayText(), r.date()}); err != nil {
 			return err
 		}
+		r.body = ""
 		if _, err = io.WriteString(dst, ","); err != nil {
 			return err
 		}

@@ -63,6 +63,8 @@ with ZipFile(root/'data.zip') as z:
     z.extractall(root/'unpacked')
     stats=json.loads(sys.argv[2])
     assert json.loads(z.read("manifest.json"))["counts"]=={"memos":stats["entries"],"attachments":3}
+    assert stats["exportFiles"] == len(z.infolist()) <= stats["exportFileLimit"]
+    assert stats["exportMedia"] == stats["photos"] + stats["audio"] <= stats["exportMediaLimit"]
     assert stats["photos"]==sum(f.file_size for f in z.infolist() if f.filename.endswith(".png"))>0
     assert stats["audio"]==sum(f.file_size for f in z.infolist() if f.filename.endswith(".wav"))>0
     import hashlib

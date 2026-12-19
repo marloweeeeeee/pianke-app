@@ -132,3 +132,55 @@ func TestRoundTrip52(t *testing.T) {
 		t.Fatalf("round trip %d %d %d %d: %v", normal, archived, media, refs, err)
 	}
 }
+
+func TestPortableBeyond32MiB(t *testing.T) {
+	s := fixture(t)
+	body := string(bytes.Repeat([]byte("x"), 32768))
+	if _, err := s.DB.Exec(`INSERT INTO owner VALUES(1,'example',x'00',x'00');
+ WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<1025)
+ INSERT INTO entry(uid,created_s,updated_s,body,state,was_reference)
+ SELECT printf('00000000-0000-0000-0000-%012d',i),i,i,CASE WHEN i=1025 THEN 'y' ELSE ? END,'NORMAL',0 FROM n`, body); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	path := filepath.Join(root, "large.zip")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.Export(context.Background(), f, fstest.MapFS{"assets/land.json": {Data: []byte("{}")}}, "test")
+	if e := f.Close(); e != nil {
+		t.Fatal(e)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(root, "new")
+	if err = Import(path, dest, "example", "synthetic-only", false); err != nil {
+		t.Fatal(err)
+	}
+	db, err := database.Open(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var count, matched int
+	err = db.QueryRow("SELECT count(*),sum(body=CASE WHEN id=1025 THEN 'y' ELSE ? END) FROM entry", body).Scan(&count, &matched)
+	if err != nil || count != 1025 || matched != count {
+		t.Fatalf("%d/%d matched: %v", matched, count, err)
+	}
+}
+
+func TestExportBudget(t *testing.T) {
+	files, size := ExportBudget(50000, 2, 1, 123)
+	if files != 150007 || files > MaxExportFiles || size != 123+maxAttachment {
+		t.Fatal(files, size)
+	}
+	var remaining byteBudget = 4
+	if _, err := remaining.Write([]byte("1234")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := remaining.Write([]byte("5")); err != ErrArchive {
+		t.Fatal("overflow accepted", err)
+	}
+}
