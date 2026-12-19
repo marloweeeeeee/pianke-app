@@ -178,7 +178,7 @@ func main() {
 	if *origin == "" {
 		*origin = addr
 	}
-	server := http.Server{Handler: httpapi.New(*origin, build, ui, db, media), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 2 * time.Minute, IdleTimeout: time.Minute, WriteTimeout: 3 * time.Minute, MaxHeaderBytes: 32768}
+	server := http.Server{Handler: iconHandler(httpapi.New(*origin, build, ui, db, media)), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 2 * time.Minute, IdleTimeout: time.Minute, WriteTimeout: 3 * time.Minute, MaxHeaderBytes: 32768}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan struct{})

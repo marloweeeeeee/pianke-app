@@ -12,6 +12,7 @@ LICENSE
 README.md
 SECURITY.md
 THIRD_PARTY.md
+cmd/pianke/icons.go
 cmd/pianke/main.go
 cmd/pianke/web/.keep
 compose.yaml
@@ -112,6 +113,7 @@ web/public/assets/leaflet-LICENSE.txt
 web/public/assets/paper.svg
 web/public/assets/pcm.js
 web/public/assets/probe.heic
+web/public/manifest.webmanifest
 web/src/actions.tsx
 web/src/album.tsx
 web/src/api.ts
