@@ -49,7 +49,7 @@ func readFile(f *zip.File, dst io.Writer, limit uint64) (string, error) {
 	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }
 func index(z *zip.Reader, parent string) (*inventory, error) {
-	if len(z.File) > maxFiles {
+	if len(z.File) > MaxExportFiles {
 		return nil, ErrArchive
 	}
 	inv := &inventory{map[string]*zip.File{}, map[string]string{}}
@@ -170,7 +170,7 @@ func (i *inventory) media(a original, dir string) error {
 	return nil
 }
 func (i *inventory) load(s Store, m *manifest) error {
-	if err := i.take("打开片刻.html", io.Discard, 1<<30); err != nil {
+	if err := i.take("打开片刻.html", io.Discard, maxReader); err != nil {
 		return err
 	}
 	if err := i.take("关于这份记录.txt", io.Discard, 4096); err != nil {
@@ -181,7 +181,7 @@ func (i *inventory) load(s Store, m *manifest) error {
 		return err
 	}
 	defer tx.Rollback()
-	var count, files, text int
+	var count, files int
 	for name := range i.files {
 		if !strings.HasPrefix(name, "memos/") || !strings.HasSuffix(name, ".json") {
 			continue
@@ -220,8 +220,7 @@ func (i *inventory) load(s Store, m *manifest) error {
 		if err = i.take(r.Content, &b, 65536); err != nil {
 			return err
 		}
-		text += b.Len()
-		if text > maxText || !utf8.Valid(b.Bytes()) || sum(b.Bytes()) != p.SHA {
+		if !utf8.Valid(b.Bytes()) || sum(b.Bytes()) != p.SHA {
 			return ErrArchive
 		}
 		r.body = b.String()
@@ -341,7 +340,7 @@ func Import(path, target, name, pass string, dry bool) error {
 	}
 	for _, r := range records {
 		raw, e := json.Marshal(r)
-		if e != nil || sum(raw) != inv.sums["memos/"+r.UID+".json"] || sum([]byte(r.body)) != inv.sums[r.Content] {
+		if e != nil || sum(raw) != inv.sums["memos/"+r.UID+".json"] || r.Info.SHA != inv.sums[r.Content] {
 			return ErrArchive
 		}
 	}

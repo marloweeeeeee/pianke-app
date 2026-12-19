@@ -96,3 +96,33 @@ func TestPrivateStaging(t *testing.T) {
 		t.Fatal("restart lost committed photo", e)
 	}
 }
+
+func TestUploadCancelID(t *testing.T) {
+	s := fixture(t)
+	st, err := NewStaging(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	ticket, err := st.AddUpload("a", id, parts(t, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = st.AddUpload("a", id, parts(t, 1)); err != Conflict {
+		t.Fatal("duplicate ID accepted", err)
+	}
+	if _, err = st.claim(s.Dir, "a", id); err != Expired {
+		t.Fatal("cancel ID used as ticket", err)
+	}
+	st.Discard("b", id)
+	if files, e := os.ReadDir(st.dir); e != nil || len(files) != 2 {
+		t.Fatal("cross-session cancellation", e)
+	}
+	st.Discard("a", id)
+	if _, err = st.claim(s.Dir, "a", ticket); err != Expired {
+		t.Fatal("cancelled photo claimed", err)
+	}
+	if files, e := os.ReadDir(st.dir); e != nil || len(files) != 0 {
+		t.Fatal("left files", e)
+	}
+}

@@ -119,6 +119,9 @@ func New(origin, build string, ui fs.FS, db *sql.DB, dir string) http.Handler {
 				if r.URL.Path == "/assets/probe.heic" {
 					w.Header().Set("Content-Type", "image/heic")
 				}
+				if r.URL.Path == "/assets/manifest.webmanifest" {
+					w.Header().Set("Content-Type", "application/manifest+json")
+				}
 				files.ServeHTTP(w, r)
 				return
 			}
@@ -209,16 +212,17 @@ func New(origin, build string, ui fs.FS, db *sql.DB, dir string) http.Handler {
 		case "POST /api/map/places":
 			maps.places(w, r)
 		case "GET /api/storage":
-			var entries, photos, audio, database int64
-			err := db.QueryRowContext(r.Context(), `SELECT (SELECT count(*) FROM entry),
+			var entries, photos, audio, database, attachments, heic int64
+			err := db.QueryRowContext(r.Context(), `SELECT (SELECT count(*) FROM entry),count(*),count(*) FILTER (WHERE mime='image/heic'),
  coalesce(sum(size) FILTER (WHERE mime LIKE 'image/%' OR mime LIKE 'video/%'),0),
  coalesce(sum(size) FILTER (WHERE mime LIKE 'audio/%'),0),
- (SELECT page_count FROM pragma_page_count)*(SELECT page_size FROM pragma_page_size) FROM media`).Scan(&entries, &photos, &audio, &database)
+ (SELECT page_count FROM pragma_page_count)*(SELECT page_size FROM pragma_page_size) FROM media`).Scan(&entries, &attachments, &heic, &photos, &audio, &database)
 			if err != nil {
 				status(w, err)
 				return
 			}
-			reply(w, map[string]int64{"entries": entries, "photos": photos, "audio": audio, "database": database, "updated": time.Now().Unix()})
+			members, mediaBytes := journal.ExportBudget(entries, attachments, heic, photos+audio)
+			reply(w, map[string]int64{"exportFiles": members, "exportFileLimit": journal.MaxExportFiles, "exportMedia": mediaBytes, "exportMediaLimit": journal.MaxExportMedia, "entries": entries, "photos": photos, "audio": audio, "database": database, "updated": time.Now().Unix()})
 		case "GET /api/account":
 			a, err := auth.Account(token)
 			if err != nil {
@@ -381,7 +385,7 @@ func New(origin, build string, ui fs.FS, db *sql.DB, dir string) http.Handler {
 					w.WriteHeader(503)
 					return
 				}
-				ticket, e := stage.Add(csrf, reader)
+				ticket, e := stage.AddUpload(csrf, r.Header.Get("X-Upload-ID"), reader)
 				if e != nil {
 					status(w, e)
 					return

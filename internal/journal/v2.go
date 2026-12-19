@@ -178,7 +178,7 @@ func ImportV2(o V2Options) (report V2Report, err error) {
 		var body, state, ref string
 		var created, updated int64
 		var payload string
-		if e = old.QueryRow("SELECT content,row_status,created_ts,updated_ts,payload,coalesce((SELECT m.uid FROM memo_relation x JOIN memo m ON m.id=x.related_memo_id WHERE x.memo_id=memo.id),'') FROM memo WHERE uid=? AND id=?", r.UID, r.Info.ID).Scan(&body, &state, &created, &updated, &payload, &ref); e != nil || body != r.body || state != r.State || created != r.Created.Unix() || updated != r.Updated.Unix() || len(r.Relations) == 0 != (ref == "") || ref != "" && r.Relations[0].Memo != ref {
+		if e = old.QueryRow("SELECT content,row_status,created_ts,updated_ts,payload,coalesce((SELECT m.uid FROM memo_relation x JOIN memo m ON m.id=x.related_memo_id WHERE x.memo_id=memo.id),'') FROM memo WHERE uid=? AND id=?", r.UID, r.Info.ID).Scan(&body, &state, &created, &updated, &payload, &ref); e != nil || sum([]byte(body)) != r.Info.SHA || state != r.State || created != r.Created.Unix() || updated != r.Updated.Unix() || len(r.Relations) == 0 != (ref == "") || ref != "" && r.Relations[0].Memo != ref {
 			return report, inconsistent
 		}
 		var loc struct{ Location *location }

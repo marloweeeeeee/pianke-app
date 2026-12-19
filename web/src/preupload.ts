@@ -4,12 +4,13 @@ export class Preuploads {
   private tail: Promise<void> = Promise.resolve();
   private items = new Map<
     string,
-    { abort: AbortController; ticket?: string }
+    { abort: AbortController; ticket?: string; cancelID?: string }
   >();
   constructor(private csrf: string) {}
   add(key: string, file: File) {
     const item = {
       abort: new AbortController(),
+      cancelID: undefined as string | undefined,
       ticket: undefined as string | undefined,
     };
     this.items.set(key, item);
@@ -19,9 +20,10 @@ export class Preuploads {
       try {
         const body = new FormData();
         body.append("photo", file);
+        item.cancelID = crypto.randomUUID();
         const r = await fetch("/api/stage", {
           method: "POST",
-          headers: { "X-CSRF": this.csrf },
+          headers: { "X-CSRF": this.csrf, "X-Upload-ID": item.cancelID },
           body,
           signal: item.abort.signal,
         });
@@ -34,6 +36,10 @@ export class Preuploads {
         // A failed preupload falls back to the regular multipart publish.
       } finally {
         clearTimeout(timeout);
+        if (!item.ticket && item.cancelID && this.items.get(key) === item) {
+          this.discard([item.cancelID]);
+          item.cancelID = undefined;
+        }
       }
     });
   }
@@ -48,13 +54,15 @@ export class Preuploads {
     if (!item) return;
     this.items.delete(key);
     item.abort.abort();
-    if (item.ticket) this.discard([item.ticket]);
+    const id = item.ticket ?? item.cancelID;
+    if (id) this.discard([id]);
   }
   clear = (committed = false) => {
     const tickets: string[] = [];
     for (const item of this.items.values()) {
       item.abort.abort();
-      if (item.ticket) tickets.push(item.ticket);
+      const id = item.ticket ?? item.cancelID;
+      if (id) tickets.push(id);
     }
     this.items.clear();
     if (!committed && tickets.length) this.discard(tickets);

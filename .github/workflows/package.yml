@@ -88,7 +88,7 @@ jobs:
           pkg=$(echo pianke-*-linux-amd64.tar.gz)
           tag=${pkg#pianke-}
           tag=${tag%-linux-amd64.tar.gz}
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
           gh release view "$tag" --json isDraft,targetCommitish | jq -e '.isDraft and .targetCommitish == env.GITHUB_SHA'
           image=ghcr.io/marloweeeeeee/pianke-app:$tag
           grep -Fx "x-image: &image $image" compose.yaml

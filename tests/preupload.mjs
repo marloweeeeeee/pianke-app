@@ -45,6 +45,28 @@ export async function checkPreupload(page, origin, dir, photos) {
   assert.equal((await cleared).status(), 204);
   assert.deepEqual(await pending(), []);
   assert.equal(posts.length, 0);
+  // Hold the ticket after the server has committed the temporary files.
+  const staged = Promise.withResolvers(),
+    deliver = Promise.withResolvers();
+  await page.route(
+    "**/api/stage",
+    async (route) => {
+      const response = await route.fetch();
+      staged.resolve(response.status());
+      await deliver.promise;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await file.setInputFiles(photos[0]);
+  assert.equal(await staged.promise, 200);
+  assert.equal((await pending()).length, 2);
+  const discarded = reply("discard");
+  await click("移除照片 1");
+  deliver.resolve();
+  assert.equal((await discarded).status(), 204);
+  assert.deepEqual(await pending(), []);
+  assert.equal(posts.length, 0);
   const slow = Promise.withResolvers(),
     started = Promise.withResolvers();
   await page.route(

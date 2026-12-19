@@ -316,7 +316,10 @@ function Panel({
                   <p>
                     一个人的私密时间记录。写下此刻，日后按时间、照片、地点或一句话找回它。
                   </p>
-                  <small>发布候选版 · {session.build}</small>
+                  <small>
+                    {session.build.includes("-rc.") && "发布候选版 · "}
+                    {session.build}
+                  </small>
                   {session.source && (
                     <a href="/assets/source.tar.gz" download>
                       下载对应源码 · AGPL-3.0
@@ -356,6 +359,10 @@ function Panel({
 }
 
 type Usage = {
+  exportFiles: number;
+  exportFileLimit: number;
+  exportMedia: number;
+  exportMediaLimit: number;
   entries: number;
   photos: number;
   audio: number;
@@ -363,6 +370,7 @@ type Usage = {
   updated: number;
 };
 function size(bytes: number) {
+  if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + " GiB";
   if (bytes < 1024) return bytes + " B";
   if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KiB";
   return (bytes / 1048576).toFixed(2) + " MiB";
@@ -373,6 +381,12 @@ function DataPanel({ csrf }: { csrf: string }) {
     queryFn: () => request<Usage>("storage", csrf),
   });
   const d = usage.data;
+  const capacity = d
+    ? Math.max(
+        d.exportFiles / d.exportFileLimit,
+        d.exportMedia / d.exportMediaLimit,
+      )
+    : 0;
   return (
     <section>
       <div className="row">
@@ -423,7 +437,22 @@ function DataPanel({ csrf }: { csrf: string }) {
         }}
       >
         <input type="hidden" name="csrf" value={csrf} />
-        <button className="primary">导出片刻</button>
+        {d && capacity >= 0.8 && (
+          <p role="alert">
+            {capacity > 1
+              ? "已超过单份 ZIP 的容量限制"
+              : "即将达到单份 ZIP 的容量限制"}
+            。
+            {d.exportFiles / d.exportFileLimit >= 0.8 &&
+              `文件数 ${d.exportFiles.toLocaleString("zh-CN")} / ${d.exportFileLimit.toLocaleString("zh-CN")}。`}
+            {d.exportMedia / d.exportMediaLimit >= 0.8 &&
+              `媒体用量（含预留）${size(d.exportMedia)} / ${size(d.exportMediaLimit)}。`}
+            请先做整库快照，保留所有原件。
+          </p>
+        )}
+        <button className="primary" disabled={capacity > 1}>
+          导出片刻
+        </button>
         <small>
           解压后打开「打开片刻.html」即可离线阅读。请加密保管原始 ZIP。
         </small>
