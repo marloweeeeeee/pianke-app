@@ -23,6 +23,7 @@ export async function checkPreupload(page, origin, dir, photos) {
         r.url() === origin + "/api/" + path && r.request().method() === "POST",
     );
   const before = await (await page.request.get(origin + "/api/storage")).json();
+  assert.deepEqual(await pending(), []);
   const stage = reply("stage");
   await file.setInputFiles(photos[0]);
   const response = await stage;

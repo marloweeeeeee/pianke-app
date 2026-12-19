@@ -693,9 +693,25 @@ try {
 
   assert.deepEqual(errors, []);
   await checkMaps(browser, origin, root, password);
-  await click("动态");
-  await checkPreupload(page, origin, dir, photos);
-  await checkConfirmation(page, origin, photos[0]);
+  // .pending belongs to the whole instance. A prior removal can abort the
+  // response after staging but before the editor learns the discard ticket.
+  await page.close();
+  await stop();
+  dir = join(root, "preupload");
+  await start();
+  const isolated = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  isolated.on("pageerror", (e) => errors.push(e.message));
+  isolated.setDefaultTimeout(6500);
+  await isolated.goto(origin);
+  await isolated.getByLabel("账号").fill("test-owner");
+  await isolated.getByLabel("密码").fill(password);
+  await isolated.getByRole("button", { name: "创建个人账号" }).click();
+  await isolated.getByLabel("记录内容").waitFor();
+  await checkPreupload(isolated, origin, dir, photos);
+  await checkConfirmation(isolated, origin, photos[0]);
   assert.deepEqual(errors, []);
   console.log("PASS logout, restart, password login, persistence");
 } finally {
