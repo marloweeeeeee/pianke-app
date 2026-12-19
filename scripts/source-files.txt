@@ -110,10 +110,10 @@ web/public/assets/gcoord-LICENSE.txt
 web/public/assets/heic-LICENSE.txt
 web/public/assets/land.json
 web/public/assets/leaflet-LICENSE.txt
+web/public/assets/manifest.webmanifest
 web/public/assets/paper.svg
 web/public/assets/pcm.js
 web/public/assets/probe.heic
-web/public/manifest.webmanifest
 web/src/actions.tsx
 web/src/album.tsx
 web/src/api.ts
